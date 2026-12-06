@@ -1,5 +1,19 @@
 # VELTRIXAE Frontend
+
+[![Frontend CI](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 VELTRIXAE is a non-custodial Stellar trading interface. This repository targets **Stellar Testnet only**; Mainnet is intentionally unavailable.
+
+## What this repo is
+
+This is the web interface for VELTRIXAE, one of three repositories:
+
+- **[Contract](https://github.com/VELTRIXAE/Contract)**: the Soroban smart contracts (AMM factory, pair and router) that target Stellar Testnet.
+- **[Aggregator-and-Backend](https://github.com/VELTRIXAE/Aggregator-and-Backend)**: the service that indexes those contracts and serves tokens, pools, markets, quotes and unsigned swap preparation over `/api/v1`. It never holds keys or receives signed transactions.
+- **frontend** (this repo): a Next.js app that reads from the backend through a same-origin `/api/aggregator/*` proxy, reads balances from Horizon, asks Freighter to sign, and submits signed transactions directly to Stellar RPC.
+
+In short, the contracts hold the on-chain logic, the backend turns chain state into quotes, and the frontend lets a user review and sign. Funds and keys stay with the user's wallet.
 
 ![VELTRIXAE desktop dashboard and swap mockup](docs/mockups/veltrixae-desktop.png)
 
@@ -61,7 +75,7 @@ pnpm test:e2e
 pnpm build
 ```
 
-Wallet and backend tests are mocked unless explicitly documented as live. Playwright end-to-end, responsive, and accessibility suites run in CI against deterministic wallet and API fixtures without real funds or private keys. See [testing](docs/TESTING.md) and the [frontend audit](docs/FRONTEND_AUDIT.md).
+Wallet and backend tests are mocked unless explicitly documented as live. Playwright end-to-end, responsive, and accessibility suites run in CI against deterministic wallet and API fixtures without real funds or private keys. See [testing](docs/TESTING.md).
 
 ## Documentation
 
@@ -71,6 +85,7 @@ Wallet and backend tests are mocked unless explicitly documented as live. Playwr
 - [Backend integration](docs/BACKEND_INTEGRATION.md)
 - [Testing](docs/TESTING.md)
 - [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security](SECURITY.md)
 
 ## Deployment
