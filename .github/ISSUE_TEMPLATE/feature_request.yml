@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest an improvement to the frontend.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Backend or contract dependencies
+      description: Does this need new API endpoints or contract changes? Link related issues in the other repositories.
+  - type: checkboxes
+    id: policy
+    attributes:
+      label: Project constraints
+      options:
+        - label: This works on Stellar Testnet only and does not require Mainnet.
+          required: true
+        - label: This does not require the app to handle private keys or recovery phrases.
+          required: true

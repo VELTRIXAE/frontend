@@ -28,7 +28,12 @@ async function mockTestnetServices(page: Page) {
       aggregator: { status: "not-deployed" }, quotesAvailable: false,
       swapPreparationAvailable: false, blockers: ["NO_POOLS", "AGGREGATOR_NOT_DEPLOYED"],
     };
-    const body = path.endsWith("/readiness") ? readiness : path.endsWith("/tokens") ? { tokens: [SUPPORTED_ASSET] } :
+    const supportedToken = {
+      contract: SUPPORTED_ASSET.contractId, symbol: SUPPORTED_ASSET.symbol, name: SUPPORTED_ASSET.name,
+      decimals: SUPPORTED_ASSET.decimals, verification: "onchain-metadata-only",
+      asset: { code: SUPPORTED_ASSET.symbol, issuer: SUPPORTED_ASSET.issuer },
+    };
+    const body = path.endsWith("/readiness") ? readiness : path.endsWith("/tokens") ? { tokens: [supportedToken] } :
       { error: { code: "NOT_CONFIGURED", message: "Endpoint unavailable in this fixture." } };
     await route.fulfill({ status: path.endsWith("/readiness") || path.endsWith("/tokens") ? 200 : 503,
       contentType: "application/json", body: JSON.stringify(body) });
@@ -66,7 +71,8 @@ async function mockTestnetServices(page: Page) {
 async function openSwap(page: Page) {
   await page.goto("/app/swap");
   await expect(page).toHaveURL(/\/app\/swap$/);
-  const trigger = page.getByRole("button", { name: /select asset|choose asset/i }).first();
+  // The "You pay" asset trigger. It shows the preselected token rather than "Select asset".
+  const trigger = page.locator(".asset-picker > .token-select").first();
   await expect(trigger).toBeVisible();
   return trigger;
 }
@@ -141,7 +147,7 @@ test("asset dropdown opens via keyboard, focuses search and returns focus on Esc
   await trigger.focus();
   await page.keyboard.press("Enter");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  const search = page.getByRole("searchbox").first();
+  const search = page.getByRole("textbox", { name: "Search tokens" });
   await expect(search).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -150,7 +156,7 @@ test("asset dropdown opens via keyboard, focuses search and returns focus on Esc
 
   await page.keyboard.press("Space");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("searchbox").first()).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Search tokens" })).toBeFocused();
   await page.getByRole("button", { name: /close/i }).first().click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(trigger).toBeFocused();
@@ -161,7 +167,7 @@ test("asset dropdown selects a supported asset once and closes", async ({ page }
   await trigger.click();
   const dialog = page.getByRole("dialog").first();
   await expect(dialog).toBeVisible();
-  const supported = dialog.getByRole("option", { name: new RegExp(SUPPORTED_ASSET.issuer) }).first();
+  const supported = dialog.getByRole("button", { name: new RegExp(SUPPORTED_ASSET.name) });
   await expect(supported).toBeEnabled();
   await supported.click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -173,7 +179,8 @@ test("unsupported discovered assets stay disabled and cannot be selected", async
   await trigger.click();
   const dialog = page.getByRole("dialog").first();
   await expect(dialog).toBeVisible();
-  const unsupported = dialog.getByRole("option", { name: new RegExp(UNSUPPORTED_ASSET.issuer) }).first();
+  // Discovered assets are labelled by code and shortened issuer.
+  const unsupported = dialog.getByRole("button", { name: new RegExp(UNSUPPORTED_ASSET.issuer.slice(-5)) });
   await expect(unsupported).toBeDisabled();
   await unsupported.click({ force: true });
   await expect(dialog).toBeVisible();
@@ -189,7 +196,8 @@ for (const viewport of [
     const trigger = await openSwap(page);
     await trigger.click();
     await expectDropdownInViewport(page);
-    const list = page.getByRole("listbox").first();
+    // The dialog itself is the scroll container for the asset list.
+    const list = page.getByRole("dialog").first();
     await expect(list).toBeVisible();
     const overflow = await list.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
     if (overflow) {

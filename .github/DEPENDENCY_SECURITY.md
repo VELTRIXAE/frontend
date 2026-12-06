@@ -13,7 +13,7 @@ Dependabot proposes updates for the ecosystems listed in .github/dependabot.yml.
 
 After merging the workflow, enable the dependency graph, Dependabot alerts and Dependabot security updates in GitHub Settings → Advanced Security. Configure a main-branch ruleset requiring **Dependency review** and **Installed dependency audit** to pass, require pull requests and block force pushes. Confirm any existing required checks and bypass permissions before changing rules. Workflow files alone do not prevent an administrator or an unprotected branch from merging a failing check.
 
-These settings were not enabled or verified by this change. The available GitHub connector does not expose their administration, and local GitHub CLI authentication was unavailable. They must be completed by an authenticated repository administrator.
+These settings live outside the repository and must be configured by a repository administrator.
 
 ## Response to an alert
 
