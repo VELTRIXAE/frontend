@@ -15,6 +15,7 @@ All notable changes are documented here. The project follows Keep a Changelog co
 ### Fixed
 
 - Repaired `pnpm-lock.yaml` entries left duplicated by conflicting dependency merges, which broke frozen installs in CI.
+- Raised the `minimatch` override to 11.0.10 to resolve GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 in development tooling.
 - Kept the asset dropdown inside the viewport by opening it upward when space below the trigger is short.
 - Realigned token-selector unit and Playwright tests with the component's real roles, API result shape and token fixtures.
 
