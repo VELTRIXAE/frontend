@@ -15,7 +15,17 @@ This is the web interface for VELTRIXAE, one of three repositories:
 
 In short, the contracts hold the on-chain logic, the backend turns chain state into quotes, and the frontend lets a user review and sign. Funds and keys stay with the user's wallet.
 
-![VELTRIXAE desktop dashboard and swap mockup](docs/mockups/veltrixae-desktop.png)
+## Interface screenshots
+
+Screenshots from the [deployed Stellar Testnet app](https://veltrixae.vercel.app).
+
+### Desktop dashboard
+
+![VELTRIXAE desktop dashboard showing the Testnet ledger, wallet controls, and network status](docs/mockups/veltrixae-desktop.png)
+
+### Mobile swap
+
+<img src="docs/mockups/veltrixae-mobile.png" width="390" alt="VELTRIXAE mobile swap form with asset selectors, wallet connection, and Testnet readiness status">
 
 ## Current status
 
