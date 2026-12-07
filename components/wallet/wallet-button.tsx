@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { shortenAddress } from "@/lib/stellar/wallet";
 import { useWallet } from "./wallet-provider";
 
-export function WalletButton() {
+export function WalletButton({ menuAlignment = "end" }: { menuAlignment?: "start" | "end" } = {}) {
   const wallet = useWallet();
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -32,7 +32,7 @@ export function WalletButton() {
   if (wallet.status !== "connected" || !wallet.address) {
     const connecting = wallet.status === "connecting";
     return (
-      <div className="wallet-select" ref={menuRef}>
+      <div className={`wallet-select wallet-select-${menuAlignment}`} ref={menuRef}>
         <Button
           onClick={() => setMenuOpen((open) => !open)}
           disabled={connecting}
