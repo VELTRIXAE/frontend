@@ -2,3 +2,57 @@
 @media(max-width:800px){.chart-grid,.liquidity-grid{grid-template-columns:1fr}.data-head{display:none}.data-row{grid-template-columns:1fr 1fr}.dual-fields{grid-template-columns:1fr}}@media(max-width:520px){.setting-card{align-items:flex-start;gap:15px;flex-direction:column}}
 .transaction-toolbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:var(--muted);font-size:.72rem}.transaction-columns{grid-template-columns:1.4fr .6fr .8fr .8fr 1fr}.transaction-columns b{display:flex;align-items:center;gap:5px}.transaction-columns b svg{width:12px}@media(max-width:800px){.transaction-columns{grid-template-columns:1fr 1fr}.transaction-columns span:last-child{grid-column:1/-1}}
 .toolbar{align-items:center;gap:14px}.freshness{color:var(--muted);font-size:.7rem}@media(max-width:800px){.toolbar{align-items:stretch;flex-direction:column}}
+
+.readiness-panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 4vw, 28px);
+  max-width: 880px;
+}
+.readiness-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.readiness-panel h2,
+.readiness-panel h3,
+.readiness-panel p,
+.readiness-fields,
+.readiness-fields dd,
+.readiness-blockers {
+  margin: 0;
+}
+.readiness-panel p,
+.readiness-fields dt,
+.readiness-blockers {
+  color: var(--muted);
+}
+.readiness-panel code {
+  overflow-wrap: anywhere;
+}
+.readiness-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.readiness-fields > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
+.readiness-fields dt {
+  font-size: .85rem;
+}
+.readiness-fields dd {
+  font-weight: 650;
+}
+.readiness-blockers {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 22px;
+}
