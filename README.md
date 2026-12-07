@@ -3,7 +3,7 @@
 [![Frontend CI](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-VELTRIXAE is a non-custodial Stellar trading interface. This repository targets **Stellar Testnet only**; Mainnet is intentionally unavailable.
+VELTRIXAE is a non-custodial Stellar trading interface. Open the [live Stellar Testnet app](https://veltrixae.com).
 
 ## What this repo is
 
@@ -17,7 +17,7 @@ In short, the contracts hold the on-chain logic, the backend turns chain state i
 
 ## Interface screenshots
 
-Screenshots from the [deployed Stellar Testnet app](https://veltrixae.vercel.app).
+Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 
 ### Desktop dashboard
 
@@ -34,7 +34,7 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.vercel.app
 | Freighter connect, network detection, address, and signing | Implemented; mocked tests pass, live wallet not verified in this audit |
 | Horizon balances, recent transactions, and network health | Implemented with validated live Testnet reads |
 | Backend tokens, pools, markets, quotes, preparation, and status | Integrated against the published `/api/v1` contract |
-| Swap execution | Guarded implementation; unavailable while backend quotes are non-executable |
+| Swap execution | The verified Testnet aggregator can prepare unsigned swaps. Browser wallet approval and an independent simulation are required. |
 | Pool and market discovery | Read-only, backed by verified factory snapshots |
 | Market and asset explorer | Searchable by code, issuer, and contract ID; duplicate codes disambiguated by issuer/contract; verification badges link to provenance |
 | Trading pairs, pools, liquidity, and issuer details | Displayed from verified snapshots |
@@ -47,9 +47,9 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.vercel.app
 | Observability | Privacy-conscious error monitoring and web-vitals reporting; frontend errors correlated with backend request identifiers |
 | Mainnet policy | Testnet only; builds reject Mainnet configuration and no release flag can override this |
 
-The web app is deployed at https://veltrixae.vercel.app. The backend records an older Factory/Router AMM deployment from source commit `133b18d`, distinct from current Contract main. Read-only verification on November 21, 2026 confirmed matching WASM hashes and an empty factory; the separate aggregator is not deployed. Quotes and swap preparation remain unavailable without funded routes and a verified aggregator. No successful live wallet-signed swap is claimed. Analytics never render missing data as zero; unsupported metrics show an unavailable state.
+The hosted API reports a verified Testnet aggregator and one funded XLM/VTXTEST pool. The backend rehearsal confirmed a swap signed by a local Testnet wallet. A hosted Freighter receipt remains pending in the project evidence. [Recorded Testnet swap](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/evidence/testnet-wallet-swap-2026-12-07.json)
 
-See [backend deployment evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/tree/main/docs/evidence), [reconciliation](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/DEPLOYMENT_RECONCILIATION.md), and [live readiness](https://veltrixae.vercel.app/api/aggregator/readiness). Live state can change after verification or Testnet resets. Contract code derives from Soroswap; upstream attribution and unresolved licensing are documented in those repositories. A deployed website does not establish audited or executable trading.
+Check [live readiness](https://veltrixae.com/api/aggregator/readiness) before requesting a swap. See the [backend deployment evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/tree/main/docs/evidence) for contract provenance and the [contract license review](https://github.com/VELTRIXAE/Contract/blob/main/docs/LICENSING_REVIEW.md) for upstream licensing status.
 
 ## Development
 
