@@ -1,22 +1,50 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getNetworkHealth, getStellarAccount, type NetworkHealth, type StellarAccount } from "@/lib/stellar/horizon";
 import { useWallet } from "./wallet-provider";
 
 type AccountContextValue = { account?: StellarAccount; health?: NetworkHealth; loading: boolean; error?: string; refreshedAt?: Date; refresh: () => Promise<void> };
 const AccountContext = createContext<AccountContextValue | null>(null);
 export function AccountProvider({ children }: { children: React.ReactNode }) {
-  const wallet = useWallet(); const [account,setAccount] = useState<StellarAccount>(); const [health,setHealth] = useState<NetworkHealth>(); const [loading,setLoading] = useState(false); const [error,setError] = useState<string>(); const [refreshedAt,setRefreshedAt] = useState<Date>();
-  const { address, onAccountChange, onNetworkChange, error: walletError } = wallet;
-  const refresh = useCallback(async()=>{setLoading(true);setError(undefined);try{const [nextHealth,nextAccount]=await Promise.all([getNetworkHealth(),address?getStellarAccount(address):Promise.resolve(undefined)]);setHealth(nextHealth);setAccount(nextAccount);setRefreshedAt(new Date());}catch(reason){setError(reason instanceof Error?reason.message:"Stellar account data is unavailable.");setAccount(undefined);}finally{setLoading(false)}},[address]);
-  useEffect(()=>{const timer=window.setTimeout(()=>void refresh(),0);return()=>window.clearTimeout(timer)},[refresh]);
-  useEffect(()=>{const onFocus=()=>{if(document.visibilityState==="visible")void refresh()};document.addEventListener("visibilitychange",onFocus);return()=>document.removeEventListener("visibilitychange",onFocus)},[refresh]);
-  // React to adapter account/network change events so data refreshes without a page reload.
-  useEffect(()=>{
-    const unsubscribeAccount=onAccountChange?.(()=>{void refresh()});
-    const unsubscribeNetwork=onNetworkChange?.(()=>{void refresh()});
-    return ()=>{unsubscribeAccount?.();unsubscribeNetwork?.()};
-  },[onAccountChange,onNetworkChange,refresh]);
+  const wallet = useWallet(); const [loadedAccount,setLoadedAccount] = useState<{ address: string; data: StellarAccount }>(); const [health,setHealth] = useState<NetworkHealth>(); const [loading,setLoading] = useState(false); const [error,setError] = useState<string>(); const [refreshedAt,setRefreshedAt] = useState<Date>();
+  const { address, onNetworkChange, error: walletError } = wallet;
+  const generation = useRef(0);
+  const account = loadedAccount?.address === address ? loadedAccount?.data : undefined;
+  const refresh = useCallback(async () => {
+    const current = ++generation.current;
+    setLoading(true);
+    setError(undefined);
+    const [network, walletAccount] = await Promise.allSettled([
+      getNetworkHealth(),
+      address ? getStellarAccount(address) : Promise.resolve(undefined),
+    ]);
+    if (current !== generation.current) return;
+    setHealth(network.status === "fulfilled" ? network.value : undefined);
+    if (walletAccount.status === "fulfilled" && address && walletAccount.value) {
+      setLoadedAccount({ address, data: walletAccount.value });
+    } else {
+      setLoadedAccount(undefined);
+    }
+    const failure = walletAccount.status === "rejected" ? walletAccount.reason : !address && network.status === "rejected" ? network.reason : undefined;
+    if (failure) setError(failure instanceof Error ? failure.message : "Stellar data is unavailable.");
+    if (network.status === "fulfilled" || walletAccount.status === "fulfilled" && walletAccount.value) {
+      setRefreshedAt(new Date());
+    }
+    setLoading(false);
+  }, [address]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => void refresh(), 0);
+    return () => {
+      generation.current += 1;
+      window.clearTimeout(timer);
+    };
+  }, [refresh]);
+  useEffect(() => {
+    const onFocus = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onFocus);
+    return () => document.removeEventListener("visibilitychange", onFocus);
+  }, [refresh]);
+  useEffect(() => onNetworkChange?.(() => { void refresh(); }), [onNetworkChange, refresh]);
   const displayedError = walletError ?? error;
   const value=useMemo(()=>({account,health,loading,error:displayedError,refreshedAt,refresh}),[account,health,loading,displayedError,refreshedAt,refresh]);
   return (

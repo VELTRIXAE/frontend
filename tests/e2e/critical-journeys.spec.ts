@@ -124,13 +124,45 @@ test("keeps Mainnet disabled and Testnet restrictions visible", async ({ page })
 
 test("navigates to swaps and blocks unverified contract writes", async ({ page }) => {
   await page.goto("/app");
-  await page.getByRole("link", { name: /advanced swap/i }).click();
+  await page.getByRole("link", { name: /open swap/i }).click();
   await expect(page).toHaveURL(/\/app\/swap$/);
   const writeWarning = page.getByRole("alert").filter({ hasText: "Write actions disabled" });
   await expect(writeWarning).toBeVisible();
   await expect(writeWarning).toContainText("no deployed aggregator yet");
   await expect(page.getByText("Stellar Testnet verified", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Prepare swap", exact: true })).toHaveCount(0);
+});
+
+test("dashboard opens the wallet chooser and links to Testnet diagnostics", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("button", { name: "Connect wallet" }).last().click();
+  await expect(page.getByRole("menu", { name: "Available Stellar wallets" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.getByRole("link", { name: "View Testnet readiness" }).click();
+  await expect(page).toHaveURL(/\/app\/settings$/);
+});
+
+test("pool details expand in place and retain the public Testnet explorer link", async ({ page }) => {
+  await page.route("**/api/aggregator/pools", (route) => route.fulfill({
+    json: {
+      ledger: 123,
+      observedAt: Date.now(),
+      pools: [{
+        id: UNSUPPORTED_ASSET.contractId,
+        token0: SUPPORTED_ASSET.contractId,
+        token1: UNSUPPORTED_ASSET.contractId,
+        protocol: "Soroswap", ledger: 123, observedAt: Date.now(),
+        feeBps: 30, reserve0: "20000000", reserve1: "50000000",
+      }],
+    },
+  }));
+  await page.goto("/app/pools");
+  const details = page.getByRole("button", { name: "Details for USDC / Unknown asset" });
+  await details.click();
+  await expect(page.getByText("USDC reserve")).toBeVisible();
+  await expect(page.getByRole("link", { name: "View on Stellar Expert" })).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/contract\//);
+  await expect(page).toHaveURL(/\/app\/pools$/);
 });
 
 test("landing and application routes have no serious accessibility violations", async ({ page }) => {
