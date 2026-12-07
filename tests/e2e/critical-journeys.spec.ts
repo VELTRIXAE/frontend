@@ -116,8 +116,10 @@ test("navigates from the landing page into the application", async ({ page }) =>
 test("keeps Mainnet disabled and Testnet restrictions visible", async ({ page }) => {
   await page.goto("/app/settings");
   await expect(page.getByText("Testnet only", { exact: true })).toBeVisible();
-  await expect(page.locator(".setting-card").filter({ hasText: "Network" }).getByText("Stellar Testnet", { exact: true })).toBeVisible();
-  await expect(page.getByText("Mainnet is intentionally disabled.")).toBeVisible();
+  await expect(page.getByText("Stellar Testnet is the only supported network.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Testnet readiness" })).toBeVisible();
+  await expect(page.getByText("The factory has no registered pools.")).toBeVisible();
+  await expect(page.getByText("The swap aggregator has no verified deployment.")).toBeVisible();
 });
 
 test("navigates to swaps and blocks unverified contract writes", async ({ page }) => {
