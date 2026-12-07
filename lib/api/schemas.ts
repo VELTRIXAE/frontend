@@ -26,7 +26,7 @@ export type QuoteRequest = z.input<typeof quoteRequestSchema>;
 export const routeSchema = z.object({
   path: z.array(z.string().min(1)).min(2),
   pools: z.array(z.string().min(1)).min(1),
-  protocol: z.literal("Soroswap"),
+  protocol: z.literal("constant-product"),
   amountIn: integerAmount,
   amountOut: integerAmount,
   fees: z.array(z.object({ token: z.string().min(1), amount: integerAmount, feeBps: z.number().int().nonnegative() })),
@@ -54,7 +54,7 @@ export const quoteSchema = z.object({
 export type Quote = z.infer<typeof quoteSchema>;
 
 export const poolSchema = z.object({
-  id: z.string().min(1), protocol: z.literal("Soroswap"), token0: z.string().min(1), token1: z.string().min(1),
+  id: z.string().min(1), protocol: z.literal("constant-product"), token0: z.string().min(1), token1: z.string().min(1),
   reserve0: integerAmount, reserve1: integerAmount, feeBps: z.number().int().nonnegative(), ledger: z.number().int().nonnegative(), observedAt: unixMilliseconds,
 });
 export type Pool = z.infer<typeof poolSchema>;
@@ -103,7 +103,7 @@ export const transactionStatusSchema = z.object({
 export type TransactionStatus = z.infer<typeof transactionStatusSchema>;
 
 export const marketSchema = z.object({
-  pool: z.string().min(1), protocol: z.literal("Soroswap"), token0: z.string().min(1), token1: z.string().min(1), feeBps: z.number().int().nonnegative(),
+  pool: z.string().min(1), protocol: z.literal("constant-product"), token0: z.string().min(1), token1: z.string().min(1), feeBps: z.number().int().nonnegative(),
   spotRatio: z.object({ numerator: integerAmount, denominator: integerAmount }), ratioUnits: z.string(),
 });
 export type Market = z.infer<typeof marketSchema>;
@@ -177,7 +177,7 @@ export type Liquidity = z.infer<typeof liquiditySchema>;
 
 export const tradingPairSchema = z.object({
   pool: z.string().min(1),
-  protocol: z.literal("Soroswap"),
+  protocol: z.literal("constant-product"),
   base: assetIdentitySchema,
   quote: assetIdentitySchema,
   feeBps: z.number().int().nonnegative(),
@@ -322,7 +322,7 @@ export function parsePortfolioHistory(input: unknown): PortfolioHistory {
   return portfolioHistorySchema.parse(input);
 }
 
-export const networkStatusSchema = z.object({ network: z.literal("testnet"), sequence: z.number().int(), closeTime: z.string(), soroswapConfigured: z.boolean(), veltrixaeConfigured: z.boolean() });
+export const networkStatusSchema = z.object({ network: z.literal("testnet"), sequence: z.number().int(), closeTime: z.string(), ammConfigured: z.boolean(), veltrixaeConfigured: z.boolean() });
 export const overviewSchema = z.object({
   network: z.literal("testnet"), ledger: z.number().int(), observedAt: unixMilliseconds, poolCount: z.number().int(), tokenCount: z.number().int(), protocols: z.array(z.string()),
   historicalVolume: z.null(), tvlUsd: z.null(), historyAvailable: z.literal(false),

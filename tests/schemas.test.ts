@@ -12,7 +12,7 @@ import {
 const route = {
   path: ["CA", "CB"],
   pools: ["CP"],
-  protocol: "Soroswap" as const,
+  protocol: "constant-product" as const,
   amountIn: "10000000",
   amountOut: "20000000",
   fees: [{ token: "CA", amount: "30000", feeBps: 30 }],
@@ -20,7 +20,7 @@ const route = {
 };
 
 describe("backend API contracts", () => {
-  it("accepts the published Soroswap quote contract", () => {
+  it("accepts the constant-product quote response", () => {
     const parsed = quoteSchema.parse({
       network: "testnet",
       kind: "exactIn",
@@ -39,7 +39,7 @@ describe("backend API contracts", () => {
       executable: false,
       networkFee: null,
     });
-    expect(parsed.selectedRoute.protocol).toBe("Soroswap");
+    expect(parsed.selectedRoute.protocol).toBe("constant-product");
   });
 
   it("rejects fractional base units and excessive slippage", () => {

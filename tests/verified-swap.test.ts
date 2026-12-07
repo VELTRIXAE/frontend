@@ -1,13 +1,14 @@
 // @vitest-environment node
-import { Account, Address, Contract, Keypair, Networks, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { expect, it } from "vitest";
 import type { PreparedSwap, Quote, QuoteRequest } from "@/lib/api/schemas";
-import { reviewPreparedSwap, TESTNET_SWAP_CONTRACT } from "@/lib/stellar/verified-swap";
+import { reviewPreparedSwap } from "@/lib/stellar/verified-swap";
 
+const TESTNET_SWAP_CONTRACT = StrKey.encodeContract(Buffer.alloc(32, 3));
 const account = Keypair.random().publicKey();
 const tokenIn = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
-const tokenOut = "CATUXA73GNIFNYHQC2UOMNSKITZGMXN2TBNRATWP6ELFCTLU6C6MZMKO";
-const route = { path: [tokenIn, tokenOut], pools: ["test-pool"], protocol: "Soroswap", amountIn: "1000000", amountOut: "99600698", fees: [], priceImpactBps: 40 } as const;
+const tokenOut = StrKey.encodeContract(Buffer.alloc(32, 2));
+const route = { path: [tokenIn, tokenOut], pools: ["test-pool"], protocol: "constant-product", amountIn: "1000000", amountOut: "99600698", fees: [], priceImpactBps: 40 } as const;
 const now = 1_797_000_000_000;
 const expiry = now + 15_000;
 const request: QuoteRequest = { kind: "exactIn", tokenIn, tokenOut, amount: "1000000", slippageBps: 50, maxHops: 3 };
@@ -36,10 +37,15 @@ function prepared(recipient: string, totalFee = "100"): PreparedSwap {
 }
 
 it("accepts matching unsigned XDR even when the indicative quote is read-only", () => {
-  expect(reviewPreparedSwap(prepared(account), quote, request, account, now)).toHaveLength(32);
+  expect(reviewPreparedSwap(prepared(account), quote, request, account, TESTNET_SWAP_CONTRACT, now)).toHaveLength(32);
 });
 
 it("rejects a different recipient or an excessive fee before prompting the wallet", () => {
-  expect(() => reviewPreparedSwap(prepared(Keypair.random().publicKey()), quote, request, account, now)).toThrow(/different contract|unexpected authorization/);
-  expect(() => reviewPreparedSwap(prepared(account, "1000001"), quote, request, account, now)).toThrow(/unexpected account, fee/);
+  expect(() => reviewPreparedSwap(prepared(Keypair.random().publicKey()), quote, request, account, TESTNET_SWAP_CONTRACT, now)).toThrow(/different contract|unexpected authorization/);
+  expect(() => reviewPreparedSwap(prepared(account, "1000001"), quote, request, account, TESTNET_SWAP_CONTRACT, now)).toThrow(/unexpected account, fee/);
+});
+
+it("rejects missing or mismatched deployment configuration", () => {
+  expect(() => reviewPreparedSwap(prepared(account), quote, request, account, "", now)).toThrow(/verified Testnet swap contract/);
+  expect(() => reviewPreparedSwap(prepared(account), quote, request, account, tokenOut, now)).toThrow(/differs from the reviewed quote/);
 });

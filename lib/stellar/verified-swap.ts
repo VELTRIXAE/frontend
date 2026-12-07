@@ -1,15 +1,14 @@
 import { Address, Contract, Networks, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import type { PreparedSwap, Quote, QuoteRequest } from "@/lib/api/schemas";
 
-// Immutable single-router deployment, verified in backend PR #37.
-export const TESTNET_SWAP_CONTRACT = "CCDKEPA4G3NRAOODPPJ646CAEQDZM6HUT74AFMVKUOQ7ZXPDAO6QIDI4";
 const MAX_TESTNET_SWAP_FEE_STROOPS = 1_000_000n;
 
-export function reviewPreparedSwap(prepared: PreparedSwap, accepted: Quote, request: QuoteRequest, account: string, now = Date.now()) {
+export function reviewPreparedSwap(prepared: PreparedSwap, accepted: Quote, request: QuoteRequest, account: string, expectedContract: string, now = Date.now()) {
+  if (!expectedContract) throw new Error("A verified Testnet swap contract is required.");
   const quote = prepared.quote;
   const path = quote.selectedRoute.path;
   if (
-    prepared.network !== "testnet" || prepared.aggregator !== TESTNET_SWAP_CONTRACT ||
+    prepared.network !== "testnet" || prepared.aggregator !== expectedContract ||
     request.kind !== "exactIn" || quote.kind !== "exactIn" ||
     quote.tokenIn !== request.tokenIn || quote.tokenOut !== request.tokenOut ||
     quote.amountIn !== request.amount || quote.slippageBps !== request.slippageBps ||
@@ -38,7 +37,7 @@ export function reviewPreparedSwap(prepared: PreparedSwap, accepted: Quote, requ
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("path"), val: xdr.ScVal.scvVec(path.map((token) => new Address(token).toScVal())) }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("protocol_id"), val: nativeToScVal(0, { type: "u32" }) }),
   ])]);
-  const expectedBody = new Contract(TESTNET_SWAP_CONTRACT).call(
+  const expectedBody = new Contract(expectedContract).call(
     "swap_exact_tokens_for_tokens",
     new Address(request.tokenIn).toScVal(),
     new Address(request.tokenOut).toScVal(),

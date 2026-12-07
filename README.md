@@ -9,7 +9,7 @@ VELTRIXAE is a non-custodial Stellar trading interface. Open the [live Stellar T
 
 This is the web interface for VELTRIXAE, one of three repositories:
 
-- **[Contract](https://github.com/VELTRIXAE/Contract)**: the Soroban smart contracts (AMM factory, pair and router) that target Stellar Testnet.
+- **[Contract](https://github.com/VELTRIXAE/Contract)**: the Soroban route forwarder for Stellar Testnet.
 - **[Aggregator-and-Backend](https://github.com/VELTRIXAE/Aggregator-and-Backend)**: the service that indexes those contracts and serves tokens, pools, markets, quotes and unsigned swap preparation over `/api/v1`. It never holds keys or receives signed transactions.
 - **frontend** (this repo): a Next.js app that reads from the backend through a same-origin `/api/aggregator/*` proxy, reads balances from Horizon, asks Freighter to sign, and submits signed transactions directly to Stellar RPC.
 
@@ -34,10 +34,10 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 | Freighter connect, network detection, address, and signing | Implemented; mocked tests pass, live wallet not verified in this audit |
 | Horizon balances, recent transactions, and network health | Implemented with validated live Testnet reads |
 | Backend tokens, pools, markets, quotes, preparation, and status | Integrated against the published `/api/v1` contract |
-| Swap execution | The verified Testnet aggregator can prepare unsigned swaps. Browser wallet approval and an independent simulation are required. |
-| Pool and market discovery | Read-only, backed by verified factory snapshots |
+| Swap execution | Unavailable until a replacement Testnet AMM and matching contract registry are configured. |
+| Pool and market discovery | Requires a verified Testnet AMM |
 | Market and asset explorer | Searchable by code, issuer, and contract ID; duplicate codes disambiguated by issuer/contract; verification badges link to provenance |
-| Trading pairs, pools, liquidity, and issuer details | Displayed from verified snapshots |
+| Trading pairs, pools, liquidity, and issuer details | Requires verified snapshots |
 | Historical charts | Shown only when supported data exists; unsupported metrics render an explicit unavailable state |
 | Indexed protocol analytics | UI/schema support exists; historical series remain unavailable because the backend exposes only an overview |
 | Add/remove liquidity | Unavailable; no supported preparation API |
@@ -47,9 +47,7 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 | Observability | Privacy-conscious error monitoring and web-vitals reporting; frontend errors correlated with backend request identifiers |
 | Mainnet policy | Testnet only; builds reject Mainnet configuration and no release flag can override this |
 
-The hosted API reports a verified Testnet aggregator and one funded XLM/VTXTEST pool. The backend rehearsal confirmed a swap signed by a local Testnet wallet. A hosted Freighter receipt remains pending in the project evidence. [Recorded Testnet swap](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/evidence/testnet-wallet-swap-2026-12-07.json)
-
-Check [live readiness](https://veltrixae.com/api/aggregator/readiness) before requesting a swap. See the [backend deployment evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/tree/main/docs/evidence) for contract provenance and the [contract license review](https://github.com/VELTRIXAE/Contract/blob/main/docs/LICENSING_REVIEW.md) for upstream licensing status.
+Check [live readiness](https://veltrixae.com/api/aggregator/readiness). A future Testnet deployment must configure the swap, factory and router registry entries before Freighter signing is enabled.
 
 ## Development
 
