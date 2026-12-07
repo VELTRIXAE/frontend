@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/lib/api/client";
 import type { Quote, QuoteRequest, Readiness, Token } from "@/lib/api/schemas";
 import { fromBaseUnits, quoteRate, toBaseUnits } from "@/lib/amounts";
+import { reviewPreparedSwap, reviewSignedSwap } from "@/lib/stellar/verified-swap";
 import { simulateTransactionXdr, submitSignedTransactionXdr } from "@/lib/stellar/simulation";
 import { assetCode } from "@/lib/stellar/horizon";
 import { useAccount } from "@/components/wallet/account-provider";
@@ -77,22 +78,23 @@ export function SwapWidget(){
 
   const balance=useMemo(()=>{if(!sell||!account)return"—";const found=account.balances.find(item=>assetCode(item)===sell.asset?.code&&(!sell.asset?.issuer||item.asset_issuer===sell.asset.issuer));return found?found.balance:"0"},[account,sell]);
   const expired=Boolean(quote&&quote.expiresAt<=now);
-  const executable=Boolean(quote?.executable&&!expired);
+  const canPrepare=Boolean(quote&&!expired);
   const registryReady=Boolean(readiness?.swapPreparationAvailable);
   const registryBlocked=Boolean(readinessError)||Boolean(readiness&&!registryReady);
   const registryReason=readinessError?readinessError:readiness?.deployment.code==="RESTORATION_REQUIRED"?"The Testnet AMM state needs restoration before writes can be verified.":readiness?.deployment.status==="failed"?"The Testnet AMM could not be verified.":readiness?.aggregator.status==="not-deployed"?"There is no deployed aggregator yet on Stellar Testnet.":readiness?.liquidity.status==="empty"?"The verified Testnet AMM has no pools yet.":readiness?.liquidity.status==="unfunded"?"The verified Testnet AMM has no funded pools yet.":readiness?.blockers.length?`Backend gate: ${readiness.blockers.join(", ")}.`:"";
-  const action=useMemo(()=>{if(wallet.status!=="connected")return"Connect wallet";if(!wallet.correctNetwork)return"Switch wallet to Testnet";if(registryBlocked)return"Contracts unverified — writes disabled";if(assetError)return"Aggregator unavailable";if(!sell||!buy)return"No supported pair";if(status==="quoting")return"Requesting live quote…";if(!quote)return"Enter an amount";if(expired)return"Quote expired — re-quote to continue";if(!quote.executable)return"Execution unavailable";return"Prepare swap"},[assetError,buy,expired,quote,registryBlocked,sell,status,wallet.correctNetwork,wallet.status]);
+  const action=useMemo(()=>{if(wallet.status!=="connected")return"Connect wallet";if(!wallet.correctNetwork)return"Switch wallet to Testnet";if(registryBlocked)return"Contracts unverified — writes disabled";if(assetError)return"Aggregator unavailable";if(!sell||!buy)return"No supported pair";if(status==="quoting")return"Requesting live quote…";if(!quote)return"Enter an amount";if(expired)return"Quote expired — re-quote to continue";return"Prepare swap"},[assetError,buy,expired,quote,registryBlocked,sell,status,wallet.correctNetwork,wallet.status]);
 
-  const execute=async()=>{if(wallet.status!=="connected"||!wallet.correctNetwork||!registryReady||!quote||!wallet.address||!request||!executable||isPending(status))return;
+  const execute=async()=>{if(wallet.status!=="connected"||!wallet.correctNetwork||!registryReady||!quote||!wallet.address||!request||!canPrepare||isPending(status))return;
     try{
       setStatus("preparing");setMessage("Refreshing the quote and preparing an unsigned transaction…");
       const prepared=await api.prepareSwap(request,wallet.address);
-      if(!prepared.quote.executable||prepared.quote.expiresAt<=Date.now())throw new Error("The prepared quote is not executable. Request a fresh quote.");
-      setPreparedFee(prepared.totalFee);setPreparedContracts({swap:prepared.contractIds?.aggregator,router:prepared.contractIds?.router,factory:prepared.contractIds?.factory});
+      const expectedHash=reviewPreparedSwap(prepared,quote,request,wallet.address);
+      setPreparedFee(prepared.totalFee);setPreparedContracts({swap:prepared.aggregator,router:prepared.contractIds?.router,factory:prepared.contractIds?.factory});
       setStatus("simulating");setMessage(`Independently simulating on Stellar Testnet. Estimated total fee: ${fromBaseUnits(prepared.totalFee,7,7)} XLM.`);
       await simulateTransactionXdr(prepared.transactionXdr);
       setStatus("signing");setMessage("Review the contract, limits, fee, and expiry in your wallet before approving.");
       const signed=await wallet.signTransaction(prepared.transactionXdr);
+      reviewSignedSwap(signed,expectedHash);
       setStatus("submitting");setMessage("Submitting the signed envelope directly to Stellar RPC…");
       const transactionHash=await submitSignedTransactionXdr(signed);setHash(transactionHash);setStatus("confirming");setMessage("Transaction accepted by RPC. Waiting for final status…");
       for(let attempt=0;attempt<30;attempt++){const result=await api.transaction(transactionHash);if(result.status==="SUCCESS"){setStatus("success");setMessage("Swap finalized successfully.");return}if(result.status==="FAILED")throw new Error(result.failure||"The transaction failed on Stellar.");await new Promise(resolve=>setTimeout(resolve,2000))}
@@ -128,12 +130,12 @@ export function SwapWidget(){
     {wallet.status !== "connected" ? (
       <div className="swap-wallet-action"><WalletButton /></div>
     ) : (
-      <Button className="execute-swap" disabled={pending||!wallet.correctNetwork||!registryReady||!executable} onClick={execute}>{pending&&<LoaderCircle className="spin"/>}{action}</Button>
+      <Button className="execute-swap" disabled={pending||!wallet.correctNetwork||!registryReady||!canPrepare} onClick={execute}>{pending&&<LoaderCircle className="spin"/>}{action}</Button>
     )}
     {(readinessError || assetError) && <Button className="swap-retry" variant="secondary" onClick={retryConnection}>Retry connection</Button>}
     {status === "error" && request && !hash && !readinessError && !assetError && <Button className="swap-retry" variant="secondary" onClick={requote}>Refresh quote</Button>}
     {(registryBlocked||assetError||message)&&<div className={`tx-message ${registryBlocked||assetError?"error":status}`} role={registryBlocked||assetError||status==="error"?"alert":"status"}>{status==="success"?<CheckCircle2/>:registryBlocked||assetError||status==="error"?<XCircle/>:<LoaderCircle className="spin"/>}<span>{registryBlocked?`Write actions disabled: ${registryReason}`:assetError||message}{hash&&<a href={explorerTx(hash)} target="_blank" rel="noreferrer">View on Stellar Expert <ExternalLink/></a>}</span></div>}
   </Card><aside className="swap-side"><Card className="route-card"><div className="panel-head"><h2>Route preview</h2><Route/></div>{quote&&sell&&buy?<><div className="route-path"><span>{sell.symbol}</span>{quote.selectedRoute.pools.map((pool,index)=><div key={pool}><ChevronDown/><small>{quote.selectedRoute.protocol} · {shortId(pool)}</small><b>{index===quote.selectedRoute.pools.length-1?buy.symbol:"Hop"}</b></div>)}</div><p>Observed at ledger {quote.ledger.toLocaleString()}. Metadata labels are sourced on-chain but are not issuer endorsements.</p></>:<div className="empty-state"><Route/><b>No live route yet</b><p>Select two API-supported tokens and enter an amount to request a current route.</p></div>}</Card>
     <Card className="contract-card"><div className="panel-head"><h2>Backend readiness</h2>{registryReady?<ShieldCheck/>:<ShieldAlert/>}</div>{readiness?<div className="contract-meta"><div><span>Network</span><b>{readiness.networkVerified?"Stellar Testnet verified":"Network unavailable"}</b></div><div><span>Deployment</span><b className={readiness.deployment.status==="verified"?"verified":"unverified"}>{readiness.deployment.status}</b></div><div><span>Liquidity</span><b>{readiness.liquidity.status}</b></div><div><span>Aggregator</span><b>{readiness.aggregator.status}</b></div><div><span>Observed ledger</span><b>{readiness.ledger?.toLocaleString()??"—"}</b></div><div><span>Prepared swap</span><b>{readiness.swapPreparationAvailable?"Available":"Blocked"}</b></div>{swapContract&&<div><span>Swap</span><b title={swapContract}>{shortId(swapContract)}</b></div>}{routerContract&&<div><span>Router</span><b title={routerContract}>{shortId(routerContract)}</b></div>}{factoryContract&&<div><span>Factory</span><b title={factoryContract}>{shortId(factoryContract)}</b></div>}</div>:<p className="contract-meta-empty">{readinessError||"Checking verified Testnet readiness…"}</p>}</Card>
-    <Card className="trade-note"><Info/><div><b>{registryBlocked?"Writes disabled":quote?.executable?"Simulation required":"Read-only quotes"}</b><p>{registryBlocked?registryReason:quote?.executable?"VELTRIXAE independently simulates prepared transactions before asking your wallet to sign.":"Quotes show estimated output. Swap preparation requires a verified, funded route."}</p></div></Card></aside></div>;
+    <Card className="trade-note"><Info/><div><b>{registryBlocked?"Writes disabled":registryReady?"Simulation required":"Read-only quotes"}</b><p>{registryBlocked?registryReason:registryReady?"VELTRIXAE independently simulates prepared transactions before asking your wallet to sign.":"Quotes show estimated output. Swap preparation requires a verified, funded route."}</p></div></Card></aside></div>;
 }
