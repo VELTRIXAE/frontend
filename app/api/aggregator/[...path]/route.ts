@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
-const hostedFrontend = "veltrixae.vercel.app";
+const hostedFrontends = new Set(["veltrixae.vercel.app", "veltrixae.com", "www.veltrixae.com"]);
 const nexoraTestnetBackend = "https://veltrixae-testnet-api-testnet.up.railway.app";
 
 const allowed = /^(?:health|readiness|tokens|pools(?:\/[A-Z2-7]{56})?|markets|quotes|swaps\/prepare|network\/status|analytics\/overview|transactions\/[a-fA-F0-9]{64})$/;
@@ -16,8 +16,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   const writes = endpoint === "quotes" || endpoint === "swaps/prepare";
   if ((request.method === "POST") !== writes) return error("Method not supported.", 405, "METHOD_NOT_ALLOWED");
   const isHostedFrontend =
-    request.nextUrl.hostname === hostedFrontend ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL === hostedFrontend;
+    hostedFrontends.has(request.nextUrl.hostname) ||
+    hostedFrontends.has(process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "");
   const configuredOrigin = process.env.VELTRIXAE_API_URL || process.env.NEXT_PUBLIC_VELTRIXAE_API_URL;
   const origin = isHostedFrontend
     ? process.env.NEXORA_TESTNET_API_URL || nexoraTestnetBackend

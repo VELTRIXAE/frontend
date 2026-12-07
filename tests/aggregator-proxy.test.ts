@@ -36,16 +36,19 @@ describe("same-origin aggregator proxy", () => {
     expect(await res.json()).toEqual({ tokens: [] });
   });
 
-  it("routes the official frontend to Nexora even with a legacy backend variable", async () => {
-    const hosted = new NextRequest("https://veltrixae.vercel.app/api/aggregator/readiness");
-    await GET(hosted, context("readiness"));
-    expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe(
-      "https://veltrixae-testnet-api-testnet.up.railway.app/api/v1/readiness",
-    );
-  });
+  it.each(["veltrixae.vercel.app", "veltrixae.com", "www.veltrixae.com"])(
+    "routes %s to Nexora even with a legacy backend variable",
+    async hostname => {
+      const hosted = new NextRequest(`https://${hostname}/api/aggregator/readiness`);
+      await GET(hosted, context("readiness"));
+      expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe(
+        "https://veltrixae-testnet-api-testnet.up.railway.app/api/v1/readiness",
+      );
+    },
+  );
 
   it("uses the hosted override for previews of the official Vercel project", async () => {
-    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "veltrixae.vercel.app");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "veltrixae.com");
     vi.stubEnv("NEXORA_TESTNET_API_URL", "https://nexora.example");
     await GET(request("readiness"), context("readiness"));
     expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe("https://nexora.example/api/v1/readiness");
