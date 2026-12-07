@@ -2,6 +2,9 @@ import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
 
+const hostedFrontend = "veltrixae.vercel.app";
+const nexoraTestnetBackend = "https://veltrixae-testnet-api-testnet.up.railway.app";
+
 const allowed = /^(?:health|readiness|tokens|pools(?:\/[A-Z2-7]{56})?|markets|quotes|swaps\/prepare|network\/status|analytics\/overview|transactions\/[a-fA-F0-9]{64})$/;
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -12,8 +15,13 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   if (!allowed.test(endpoint)) return error("Endpoint not supported.", 404, "NOT_FOUND");
   const writes = endpoint === "quotes" || endpoint === "swaps/prepare";
   if ((request.method === "POST") !== writes) return error("Method not supported.", 405, "METHOD_NOT_ALLOWED");
-  const origin = process.env.VELTRIXAE_API_URL || process.env.NEXT_PUBLIC_VELTRIXAE_API_URL ||
-    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:3100" : "");
+  const isHostedFrontend =
+    request.nextUrl.hostname === hostedFrontend ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL === hostedFrontend;
+  const configuredOrigin = process.env.VELTRIXAE_API_URL || process.env.NEXT_PUBLIC_VELTRIXAE_API_URL;
+  const origin = isHostedFrontend
+    ? process.env.NEXORA_TESTNET_API_URL || nexoraTestnetBackend
+    : configuredOrigin || (process.env.NODE_ENV === "development" ? "http://127.0.0.1:3100" : "");
   if (!origin) return error("The aggregator backend URL is not configured on the server.", 503, "NOT_CONFIGURED");
   try {
     const base = new URL(origin);
