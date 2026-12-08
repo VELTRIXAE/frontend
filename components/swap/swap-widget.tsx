@@ -100,7 +100,7 @@ export function SwapWidget(){
       setStatus("submitting");setMessage("Submitting the signed envelope directly to Stellar RPC…");
       const transactionHash=await submitSignedTransactionXdr(signed);setHash(transactionHash);setStatus("confirming");setMessage("Transaction accepted by RPC. Waiting for final status…");
       for(let attempt=0;attempt<30;attempt++){const result=await api.transaction(transactionHash);if(result.status==="SUCCESS"){setStatus("success");setMessage("Swap finalized successfully.");return}if(result.status==="FAILED")throw new Error(result.failure||"The transaction failed on Stellar.");await new Promise(resolve=>setTimeout(resolve,2000))}
-      setStatus("success");setMessage("Transaction submitted, but final status is still unknown. Check the explorer before retrying.");
+      setStatus("error");setMessage("Stellar has not confirmed this transaction. Check the explorer before retrying.");
     }catch(error){setStatus("error");setMessage(error instanceof ApiError||error instanceof Error?error.message:"Swap failed.")}
   };
 
