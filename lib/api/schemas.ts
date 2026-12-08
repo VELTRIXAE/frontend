@@ -88,6 +88,7 @@ export const contractIdsSchema = z.object({
 export type ContractIds = z.infer<typeof contractIdsSchema>;
 
 export const preparedSwapSchema = z.object({
+  transactionExpiresAt: z.number().int().positive().optional(),
   transactionXdr: z.string().min(1), resourceFee: integerAmount, totalFee: integerAmount, ledger: z.number().int().nonnegative(),
   network: z.literal("testnet"), aggregator: z.string().min(1), contractIds: contractIdsSchema.optional(), quote: quoteSchema,
   requiresWalletSignature: z.literal(true), submitted: z.literal(false),

@@ -19,8 +19,8 @@ export function reviewPreparedSwap(prepared: PreparedSwap, accepted: Quote, requ
   ) {
     throw new Error("The prepared route differs from the reviewed quote. Refresh the quote and try again.");
   }
-  const deadline = Math.floor(quote.expiresAt / 1000);
-  if (deadline * 1000 <= now || deadline * 1000 > now + 20_000) {
+  const deadline = Math.floor((prepared.transactionExpiresAt ?? quote.expiresAt) / 1000);
+  if (deadline * 1000 <= now || deadline * 1000 > now + (prepared.transactionExpiresAt === undefined ? 20_000 : 125_000)) {
     throw new Error("The prepared swap has an invalid deadline. Refresh the quote.");
   }
 

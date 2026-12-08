@@ -20,7 +20,8 @@ const quote: Quote = {
   ledger: 12, observedAt: now, expiresAt: expiry, executable: false, networkFee: null,
 };
 
-function prepared(recipient: string, totalFee = "100"): PreparedSwap {
+function prepared(recipient: string, totalFee = "100", transactionExpiresAt?: number): PreparedSwap {
+  const deadline = transactionExpiresAt ?? expiry;
   const path = quote.selectedRoute.path.map((token) => new Address(token).toScVal());
   const distribution = xdr.ScVal.scvVec([xdr.ScVal.scvMap([
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("bytes"), val: xdr.ScVal.scvVoid() }),
@@ -30,10 +31,10 @@ function prepared(recipient: string, totalFee = "100"): PreparedSwap {
   ])]);
   const operation = new Contract(TESTNET_SWAP_CONTRACT).call("swap_exact_tokens_for_tokens",
     path[0], path[1], nativeToScVal(1000000n, { type: "i128" }), nativeToScVal(99000000n, { type: "i128" }),
-    distribution, new Address(recipient).toScVal(), nativeToScVal(BigInt(expiry / 1000), { type: "u64" }));
+    distribution, new Address(recipient).toScVal(), nativeToScVal(BigInt(deadline / 1000), { type: "u64" }));
   const tx = new TransactionBuilder(new Account(account, "0"), { fee: totalFee, networkPassphrase: Networks.TESTNET })
-    .addOperation(operation).setTimebounds(0, expiry / 1000).build();
-  return { transactionXdr: tx.toXDR(), resourceFee: "0", totalFee, ledger: 12, network: "testnet", aggregator: TESTNET_SWAP_CONTRACT, quote, requiresWalletSignature: true, submitted: false };
+    .addOperation(operation).setTimebounds(0, deadline / 1000).build();
+  return { transactionXdr: tx.toXDR(), resourceFee: "0", totalFee, ledger: 12, network: "testnet", aggregator: TESTNET_SWAP_CONTRACT, quote, transactionExpiresAt, requiresWalletSignature: true, submitted: false };
 }
 
 it("accepts matching unsigned XDR even when the indicative quote is read-only", () => {
@@ -48,4 +49,11 @@ it("rejects a different recipient or an excessive fee before prompting the walle
 it("rejects missing or mismatched deployment configuration", () => {
   expect(() => reviewPreparedSwap(prepared(account), quote, request, account, "", now)).toThrow(/verified Testnet swap contract/);
   expect(() => reviewPreparedSwap(prepared(account), quote, request, account, tokenOut, now)).toThrow(/differs from the reviewed quote/);
+});
+
+it("checks a separate signing deadline against the envelope and contract arguments", () => {
+  const fresh = prepared(account, "100", now + 120_000);
+  expect(reviewPreparedSwap(fresh, quote, request, account, TESTNET_SWAP_CONTRACT, now + 25_000)).toHaveLength(32);
+  expect(() => reviewPreparedSwap({ ...fresh, transactionExpiresAt: now + 119_000 }, quote, request, account, TESTNET_SWAP_CONTRACT, now)).toThrow(/unexpected account, fee, or expiry/);
+  expect(() => reviewPreparedSwap(prepared(account, "100", now + 180_000), quote, request, account, TESTNET_SWAP_CONTRACT, now)).toThrow(/invalid deadline/);
 });

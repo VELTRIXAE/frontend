@@ -1,12 +1,18 @@
 # Backend integration
 
-Configure the backend origin with `NEXT_PUBLIC_VELTRIXAE_API_URL`. The client calls the documented `/api/v1` endpoints for tokens, pools, markets, quotes, swap preparation, transaction status, network status, and overview analytics.
+Configure the server-side backend origin with `VELTRIXAE_API_URL`. The client calls the documented `/api/v1` endpoints for tokens, pools, markets, quotes, swap preparation, transaction status, network status, and overview analytics.
 
 Amounts are integer base-unit strings; timestamps are Unix milliseconds. Token labels are contract metadata and are displayed as metadata, not issuer endorsements. Missing prices and history remain unavailable.
 
 Requests time out after 12 seconds. Obsolete quote requests are aborted. Safe reads can retry transient server/network failures once; POST requests are not retried. Backend `{error:{code,message}}` envelopes are preserved in `ApiError`.
 
-The API never receives signed transaction envelopes. After Freighter signs, the frontend submits directly to the configured Stellar RPC. The current backend documentation states quotes are `executable: false` until verified deployments exist, so signing remains disabled in that state.
+The API never receives signed envelopes. The frontend checks the prepared invocation against the accepted quote and configured Testnet swap contract, independently simulates it, asks Freighter to sign, and submits directly to Stellar RPC. A confirmed swap requires a successful transaction lookup.
+
+## Testnet replacement rehearsal
+
+Start the backend with the [replacement manifest](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/chore/remove-legacy-amm/config/testnet-replacement.json) and verify its deployment first. Set the swap registry entry to the forwarder and the factory and router entries to the single-pair AMM. Use the deployment ledgers and revision from the [deployment evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/chore/remove-legacy-amm/docs/evidence/replacement-amm-testnet.json). The variable names are in [the environment example](../.env.example).
+
+Connect an active Freighter wallet on Testnet. A classic Stellar account receiving VTXTEST needs a trustline to the issuer listed in the replacement manifest. After approval, verify the transaction succeeded and save its explorer link.
 
 ## Request-ID correlation
 

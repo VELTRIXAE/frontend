@@ -311,6 +311,10 @@ export async function submitSignedTransactionXdr(xdr: string) {
       { hash: submitted.hash },
     );
   }
+  const expectedHash = Array.from(transaction.hash(), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (submitted.hash !== expectedHash || (submitted.status !== "PENDING" && submitted.status !== "DUPLICATE")) {
+    throw new SubmissionError("rejected", "Stellar RPC did not acknowledge the expected transaction.", { hash: expectedHash });
+  }
   return submitted.hash;
 }
 
