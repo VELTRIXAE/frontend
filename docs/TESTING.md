@@ -128,16 +128,16 @@ Tests assert that private keys and recovery phrases are never requested or store
 
 ## Live Freighter Testnet validation
 
-Mocked unit and E2E tests do not prove that Freighter, other wallets, the deployed backend, or Stellar Testnet contracts work live. Live verification is a separate manual procedure (issue #59) that runs only after backend executable readiness is confirmed. It is distinct from README reconciliation (issue #55).
+Run live verification after confirming that the backend can prepare Testnet swaps. The [December 12 live-site results](WALLET_INTEGRATION.md#live-site-results) include the receipt, estimated and charged network fees, and recovery after a lost submission response.
 
 ### Procedure
 
 1. Confirm the backend is executable-ready and the deployed API is reachable on Testnet.
 2. Connect Freighter on Testnet and confirm the app detects the correct network; a wrong network must surface an accessible error.
-3. Request a quote and confirm the displayed minimum received, price impact, slippage, and route.
-4. Sign the transaction in Freighter and confirm the app submits it directly via RPC.
-5. Wait for confirmation and confirm the balance refreshes to reflect the new state.
-6. Record the result, including any explicit blockers.
+3. Prepare a swap and verify that the review shows the estimated network fee, minimum received, and quote expiry before Freighter opens.
+4. Continue to Freighter, confirm the site and Testnet network in the prompt, sign, and verify that the app submits directly to Stellar RPC.
+5. To test an interrupted submission, let Testnet RPC accept the signed transaction and drop its response in the test browser. Verify that the page shows **Swap pending** and **Check swap status** and blocks another submission.
+6. Reload the same tab and confirm the app resolves the original transaction hash to a final state. Check the receipt and settled amounts against Testnet and record the outcome.
 
 ### Evidence
 
