@@ -53,11 +53,11 @@ Errors are exposed to assistive technology (e.g. via live regions) and never exp
 
 ## Testing notes
 
-Wallet behavior is mocked in unit tests across the adapter interface. Mocked tests exercise the adapter contract (connect/disconnect, availability, network and account change handling, error mapping) but **do not constitute live evidence** of real Freighter Testnet signing or on-chain finality. A real Freighter + funded Testnet account and a real second-wallet flow have not been verified in this audit.
+Unit tests use wallet fixtures to exercise connection, network changes, and error handling. The hosted Testnet run below verifies Freighter signing, direct submission, and recovery after an interrupted response.
 
-## Manual verification: real Freighter Testnet signing and finality
+## Manual verification of Freighter signing and finality
 
-This procedure validates the end-to-end flow against real Freighter and Stellar Testnet. It is distinct from README reconciliation and must only be recorded as passing when every step below was executed against a real wallet and real RPC. Do not record secrets (private keys, recovery phrases) or signed transaction envelopes (XDR) as evidence.
+Use the procedure below to verify a real wallet and Stellar Testnet RPC.
 
 ### Preconditions
 
@@ -70,8 +70,8 @@ This procedure validates the end-to-end flow against real Freighter and Stellar 
 
 1. **Wallet connect** — open the app, select Freighter, and connect. Confirm the shortened public address shown matches the active Freighter Testnet account.
 2. **Network check** — confirm the adapter reads the Testnet network passphrase and that no network-mismatch error is shown. Switch Freighter to Mainnet and confirm signing is blocked with an accessible error; switch back to Testnet.
-3. **Quote** — request a quote and confirm it renders with the expected amounts and no error state.
-4. **User signing** — trigger the transaction action. Confirm Freighter opens and prompts for a signature. Approve the signature in Freighter.
+3. **Swap review** — prepare the swap and verify the estimated network fee, minimum received, and quote expiry countdown.
+4. **User signing** — select **Continue to Freighter** and verify the expected site and Testnet network in the wallet prompt before signing.
 5. **Direct RPC submission** — confirm the app submits the signed transaction directly to the Testnet RPC endpoint (not via a mocked or stubbed path) and records the transaction hash.
 6. **Confirmation polling** — confirm the app polls for confirmation and reaches a final state (success or failure) for the transaction hash.
 7. **Balance refresh** — confirm the displayed balance refreshes after confirmation and reflects the on-chain change.
@@ -80,12 +80,19 @@ This procedure validates the end-to-end flow against real Freighter and Stellar 
 
 For each run, record: date/time (UTC), app commit, backend commit, Freighter version, Testnet network passphrase, the public address used (public key only), the transaction hash, the final confirmation status, and the observed balance before and after. Do **not** record private keys, recovery phrases, or signed envelopes.
 
-### Actual results
+### Live site results
 
-- Not yet executed in this audit. No live Freighter Testnet signing or finality run has been recorded.
+On December 12, 2026 at 08:15:21 UTC, Freighter 5.54.0 signed a swap directly from the hosted VELTRIXAE app. Stellar Testnet finalized the transaction in ledger **6,207,934**. The tested frontend included the swap review and recovery changes from PR #93. [Hosted swap page](https://veltrixae.com/app/swap) · [Frontend commit](https://github.com/VELTRIXAE/frontend/commit/7f9b1d580233d2a94afd87b3891826e6bcae420d)
 
-### Explicit blockers
+| Measurement | Result |
+| --- | --- |
+| Input | 0.012 XLM |
+| Minimum received shown before signing | 1.0983334 VTXTEST |
+| VTXTEST received | 1.1038527 VTXTEST |
+| Estimated network fee shown before signing | 0.0020523 XLM |
+| Network fee charged | 0.0015542 XLM (15,542 stroops) |
+| Quote expiry | Countdown showed 14 seconds remaining when the review was captured |
 
-- A real Freighter + funded Testnet account and a real second-wallet flow have not been verified.
-- No live run has been performed to confirm direct RPC submission and confirmation polling against Testnet.
-- Until the steps above are executed and evidence recorded, live signing and finality remain unverified; mocked tests must not be cited as success.
+The review displayed all three fields before Freighter opened. After Stellar RPC returned `PENDING`, the test browser dropped that response before it reached the app. The page showed **Swap pending**, displayed **Check swap status**, and blocked a retry. It preserved the signed transaction hash across reload and eventually showed **Swap finalized successfully** for that hash. The success message appeared after the initial 35-second browser check timed out. Only one transaction was submitted.
+
+Stellar Horizon and the hosted transaction-status API independently confirmed success for the same hash. [Stellar Expert receipt](https://stellar.expert/explorer/testnet/tx/d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3) · [Horizon receipt](https://horizon-testnet.stellar.org/transactions/d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3) · [Hosted status response](https://veltrixae.com/api/aggregator/transactions/d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)

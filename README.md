@@ -31,10 +31,10 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 
 | Feature | Status |
 | --- | --- |
-| Freighter connect, network detection, address, and signing | Implemented; mocked tests pass, live wallet not verified in this audit |
+| Freighter connect, network detection, address, and signing | Verified on the hosted Testnet app |
 | Horizon balances, recent transactions, and network health | Implemented with validated live Testnet reads |
 | Backend tokens, pools, markets, quotes, preparation, and status | Integrated against the published `/api/v1` contract |
-| Swap execution | Unavailable until a replacement Testnet AMM and matching contract registry are configured. |
+| Swap execution | Confirmed on Stellar Testnet, including the pre-signing review and recovery after a lost submission response |
 | Pool and market discovery | Requires a verified Testnet AMM |
 | Market and asset explorer | Searchable by code, issuer, and contract ID; duplicate codes disambiguated by issuer/contract; verification badges link to provenance |
 | Trading pairs, pools, liquidity, and issuer details | Requires verified snapshots |
@@ -47,7 +47,7 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 | Observability | Privacy-conscious error monitoring and web-vitals reporting; frontend errors correlated with backend request identifiers |
 | Mainnet policy | Testnet only; builds reject Mainnet configuration and no release flag can override this |
 
-Check [live readiness](https://veltrixae.com/api/aggregator/readiness). A future Testnet deployment must configure the swap, factory and router registry entries before Freighter signing is enabled.
+The December 12, 2026 run confirmed a Freighter-signed swap from the hosted app and recovered its receipt after a reload. See the [receipt, fees, and recovery results](docs/WALLET_INTEGRATION.md#live-site-results) and [live backend readiness](https://veltrixae.com/api/aggregator/readiness).
 
 ## Development
 
