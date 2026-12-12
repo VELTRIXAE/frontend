@@ -56,3 +56,33 @@
   gap: 6px;
   padding-inline-start: 22px;
 }
+
+.readiness-contracts {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.readiness-contracts summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.readiness-contracts dl {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.readiness-contracts dl > div {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.readiness-contracts dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.readiness-contracts a {
+  text-decoration: underline;
+}
+.readiness-contracts code {
+  display: block;
+  margin-top: 4px;
+}

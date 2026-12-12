@@ -1,3 +1,4 @@
+import { StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
 
 const integerAmount = z.string().regex(/^\d+$/, "Expected an integer base-unit amount.");
@@ -414,6 +415,11 @@ export const analyticsSeriesSchema = z.object({
 export type AnalyticsSeries = z.infer<typeof analyticsSeriesSchema>;
 export const analyticsSeriesResponseSchema = z.array(analyticsSeriesSchema);
 
+const verifiedContractSchema = z.object({
+  id: z.string().refine(StrKey.isValidContract),
+  wasmSha256: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
 export const readinessSchema = z.object({
   network: z.literal("testnet"),
   mainnetEnabled: z.literal(false),
@@ -430,6 +436,11 @@ export const readinessSchema = z.object({
     code: z.string().nullable(),
   }),
   aggregator: z.object({ status: z.enum(["not-deployed", "verified", "unknown"]) }),
+  verifiedContracts: z.object({
+    factory: verifiedContractSchema,
+    router: verifiedContractSchema,
+    aggregator: verifiedContractSchema.optional(),
+  }).optional(),
   quotesAvailable: z.boolean(),
   swapPreparationAvailable: z.boolean(),
   blockers: z.array(z.enum(["NETWORK_UNVERIFIED", "AMM_NOT_CONFIGURED", "AMM_UNVERIFIED", "NO_POOLS", "NO_FUNDED_POOLS", "AGGREGATOR_NOT_DEPLOYED"])),
