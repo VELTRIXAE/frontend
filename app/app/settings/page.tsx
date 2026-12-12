@@ -44,6 +44,17 @@ export default function SettingsPage() {
   }, [attempt]);
 
   const data = state.status === "ready" ? state.data : undefined;
+  const verified = data?.networkVerified && data.deployment.status === "verified" ? data.verifiedContracts : undefined;
+  const contracts = verified
+    ? [
+        ...(verified.factory.id === verified.router.id && verified.factory.wasmSha256 === verified.router.wasmSha256
+          ? [{ label: "AMM factory and router", ...verified.router }]
+          : [{ label: "AMM factory", ...verified.factory }, { label: "AMM router", ...verified.router }]),
+        ...(data?.aggregator.status === "verified" && verified.aggregator
+          ? [{ label: "Swap aggregator", ...verified.aggregator }]
+          : []),
+      ]
+    : [];
   const fields = data ? [
     ["Stellar Testnet RPC", data.networkVerified ? "Verified" : "Unverified"],
     ["AMM deployment", deploymentLabels[data.deployment.status]],
@@ -99,6 +110,22 @@ export default function SettingsPage() {
             <dl className="readiness-fields">
               {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
+            {contracts.length > 0 && (
+              <details className="readiness-contracts">
+                <summary>Verified contract artifacts</summary>
+                <dl>
+                  {contracts.map(({ label, id, wasmSha256 }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        <a href={`https://stellar.expert/explorer/testnet/contract/${id}`} aria-label={`View ${label} on Stellar Expert`}>{id}</a>
+                      </dd>
+                      <dd>WASM SHA-256 <code>{wasmSha256}</code></dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
             {data.blockers.length > 0 && (
               <>
                 <h3>Current blockers</h3>
