@@ -1,7 +1,6 @@
 import { Address, Asset, Networks, TransactionBuilder, scValToNative } from "@stellar/stellar-sdk";
 import { z } from "zod";
-import { toBaseUnits } from "@/lib/amounts";
-import { config } from "@/lib/config";
+import { toBaseUnits } from "../amounts.ts";
 
 // Historical receipts remain readable even if the active Testnet contracts change.
 const forwarder = "CBSQNTJMVJYWJJCIVELYWLLKO7KRR2JNJEVUZ2GIRB6O2HJRGOUYH4KW";
@@ -100,10 +99,10 @@ export function validReceiptHash(hash: string) {
   return transactionHash.test(hash);
 }
 
-export async function loadSwapReceipt(hash: string) {
+export async function loadSwapReceipt(hash: string, horizonUrl = "https://horizon-testnet.stellar.org") {
   if (!validReceiptHash(hash)) return { status: "invalid" } as const;
   const canonicalHash = hash.toLowerCase();
-  const url = `${config.horizonUrl.replace(/\/$/, "")}/transactions/${canonicalHash}`;
+  const url = `${horizonUrl.replace(/\/$/, "")}/transactions/${canonicalHash}`;
   try {
     const options = { cache: "no-store", signal: AbortSignal.timeout(8_000) } as const;
     const response = await fetch(url, options);

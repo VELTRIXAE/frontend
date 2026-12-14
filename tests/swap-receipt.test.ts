@@ -67,6 +67,21 @@ describe("public Testnet swap receipts", () => {
     expect(() => verifySwapReceipt(tx.hash, tx, [effects[0], { ...effects[1], amount: "1.0000000" }])).toThrow(/limits/);
   });
 
+  it("loads a portable receipt from public Testnet Horizon without app configuration", async () => {
+    const tx = signedTransaction();
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json(tx))
+      .mockResolvedValueOnce(Response.json({ _embedded: { records: effects } }));
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(loadSwapReceipt(tx.hash.toUpperCase())).resolves.toMatchObject({
+      status: "ready",
+      receipt: { hash: tx.hash, success: true, received: "11038527", feeCharged: "15542" },
+    });
+    const url = `https://horizon-testnet.stellar.org/transactions/${tx.hash}`;
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([url, `${url}/effects?limit=200`]);
+  });
+
   it("distinguishes missing ledger evidence from an unavailable source and skips requests for invalid hashes", async () => {
     const fetch = vi.fn()
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
