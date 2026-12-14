@@ -3,7 +3,7 @@
 [![Frontend CI](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-VELTRIXAE is a non-custodial Stellar trading interface. Open the [live Stellar Testnet app](https://veltrixae.com).
+VELTRIXAE is a non-custodial Stellar Testnet trading interface with shareable swap receipts. Before signing, users can review fees and the minimum output. After confirmation, anyone with the receipt link can compare the signed limits with the on-chain settlement. [Open the Testnet app](https://veltrixae.com) · [View the example receipt](https://veltrixae.com/app/transactions/receipt?hash=d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)
 
 ## What this repo is
 

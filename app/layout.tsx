@@ -5,8 +5,8 @@ import { PwaProvider } from "@/components/pwa/PwaProvider";
 import { TelemetryProvider } from "@/components/telemetry/TelemetryProvider";
 
 export const metadata: Metadata = {
-  title: { default: "VELTRIXAE — Trade Beyond Boundaries", template: "%s | VELTRIXAE" },
-  description: "The next generation of decentralized trading on Stellar Testnet.",
+  title: { default: "VELTRIXAE — Stellar Swap Receipts", template: "%s | VELTRIXAE" },
+  description: "Review Stellar Testnet swap limits before signing and verify settled amounts and fees with a shareable receipt.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   applicationName: "VELTRIXAE",
   appleWebApp: { capable: true, title: "VELTRIXAE", statusBarStyle: "black-translucent" },

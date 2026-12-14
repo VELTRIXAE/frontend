@@ -86,3 +86,28 @@
   display: block;
   margin-top: 4px;
 }
+
+.swap-receipt { margin-bottom: 18px; }
+.receipt-status, .receipt-links, .receipt-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.receipt-links { flex-wrap: wrap; gap: 16px; }
+.receipt-status svg, .receipt-links svg { width: 16px; height: 16px; }
+.receipt-lookup, .receipt-lookup form { display: grid; gap: 10px; }
+.receipt-input-row { display: flex; align-items: stretch; gap: 8px; }
+.receipt-input-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: inherit;
+  font-family: monospace;
+}
+.receipt-lookup a, .receipt-links a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 520px) {
+  .receipt-input-row { flex-direction: column; }
+}
