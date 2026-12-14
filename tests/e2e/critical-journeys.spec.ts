@@ -109,9 +109,9 @@ test("navigates from the landing page into the application", async ({ page }) =>
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("verifiable receipts");
   await expect(page.getByRole("link", { name: "View example receipt" })).toHaveAttribute("href", /\/app\/transactions\/receipt\?hash=[a-f0-9]{64}$/);
-  await page.getByRole("link", { name: /launch app/i }).first().click();
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.getByRole("link", { name: "Open Testnet swap", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/swap$/);
+  await expect(page.getByRole("heading", { name: "Swap", exact: true, level: 1 })).toBeVisible();
 });
 
 test("keeps Mainnet disabled and Testnet restrictions visible", async ({ page }) => {
