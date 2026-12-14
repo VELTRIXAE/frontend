@@ -47,7 +47,7 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 | Observability | Privacy-conscious error monitoring and web-vitals reporting; frontend errors correlated with backend request identifiers |
 | Mainnet policy | Testnet only; builds reject Mainnet configuration and no release flag can override this |
 
-The December 12, 2026 run confirmed a Freighter-signed swap from the hosted app and recovered its receipt after a reload. See the [receipt, fees, and recovery results](docs/WALLET_INTEGRATION.md#live-site-results) and [live backend readiness](https://veltrixae.com/api/aggregator/readiness).
+The December 12, 2026 run confirmed a Freighter-signed swap from the hosted app and recovered its receipt after a reload. See the [receipt, fees, and recovery results](docs/WALLET_INTEGRATION.md#live-site-results), the [December 14 storage extension and fresh swap](docs/WALLET_INTEGRATION.md#december-14-testnet-maintenance-and-swap), and [live backend readiness](https://veltrixae.com/api/aggregator/readiness).
 
 ## Development
 
@@ -93,6 +93,7 @@ Wallet and backend tests are mocked unless explicitly documented as live. Playwr
 - [Wallet integration](docs/WALLET_INTEGRATION.md)
 - [Backend integration](docs/BACKEND_INTEGRATION.md)
 - [Testing](docs/TESTING.md)
+- [Mainnet preparation](docs/MAINNET_PREPARATION.md)
 - [Contributing](CONTRIBUTING.md)
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security](SECURITY.md)

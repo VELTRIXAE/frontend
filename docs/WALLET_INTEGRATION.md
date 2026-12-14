@@ -104,3 +104,28 @@ After finality, use **View swap receipt** or enter the hash on **Transactions**.
 The receipt compares the signed envelope with Horizon's transaction record and settlement effects. It shows the input, minimum output, actual settled output, signed fee limit, fee charged, transaction deadline, and ledger. The signed deadline is part of the transaction. The original quote countdown is only shown in the pre-signing review.
 
 Verification covers the documented XLM/VTXTEST Testnet forwarder. Horizon must still have the transaction and its settlement effects, so Testnet resets or missing index history can make a receipt unavailable. [Open the live-run receipt](https://veltrixae.com/app/transactions/receipt?hash=d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)
+
+### December 14 Testnet maintenance and swap
+
+The live frontend blocked signing when the prepared 0.01 XLM swap required a network fee limit of 7.3978055 XLM. The app caps prepared swaps at 0.1 XLM. A separate Testnet maintenance transaction extended the storage lifetime of the verified AMM and forwarder instances and their WASM entries. The same unsigned swap then prepared with a 0.0126993 XLM fee limit.
+
+| Testnet maintenance | Result |
+| --- | --- |
+| Operation | `extendFootprintTtl` for two contract instances and two WASM entries |
+| Confirmed ledger | 6,247,886 |
+| New live-until ledger for all four entries | 6,367,886 |
+| Maintenance network fee charged | 7.4765453 XLM, paid by a disposable Testnet account |
+
+[Storage extension receipt](https://stellar.expert/explorer/testnet/tx/025e5200c9918f1733bc7951f92bf5d982f22f4a3031df139cca2a147420e611) · [Horizon operations record](https://horizon-testnet.stellar.org/transactions/025e5200c9918f1733bc7951f92bf5d982f22f4a3031df139cca2a147420e611/operations)
+
+At 15:45:38 UTC, Freighter 5.54.0 signed a fresh swap on veltrixae.com. It confirmed at ledger **6,247,897** under the existing 0.1 XLM limit.
+
+| Swap measurement | Result |
+| --- | --- |
+| Signed input | 0.01 XLM |
+| Signed minimum received | 0.9133494 VTXTEST |
+| Settled output | 0.9179391 VTXTEST |
+| Signed network fee limit | 0.0127016 XLM |
+| Network fee charged | 0.010815 XLM |
+
+The swap confirmation was recovered using the original submitted hash. **View swap receipt** opened the matching receipt. A separate browser with no wallet extension opened the same URL, displayed the verified amounts, and copied the correct link. [Shareable receipt](https://veltrixae.com/app/transactions/receipt?hash=58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03) · [Horizon transaction](https://horizon-testnet.stellar.org/transactions/58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03)
