@@ -22,9 +22,6 @@ Frontend errors are correlated with backend request identifiers. The backend-iss
 
 ## Mainnet readiness gate
 
-Mainnet remains disabled by default. Mainnet cannot be enabled unless both conditions hold:
+The hosted wallet and trading flows are Testnet-only. The separate Mainnet diagnostics profile has no trading routes or wallet controls and verifies the configured providers and backend against Stellar Mainnet.
 
-1. Contracts are verified (audited and confirmed deployed at the expected addresses on Mainnet).
-2. An explicit release flag is set at build time.
-
-The build-time gate must fail closed: absent verified contracts or the explicit release flag, the build must not produce a Mainnet-enabled artifact. Health and configuration failures must remain observable without exposing sensitive data. Operational documentation (release, rollback, incident, and environment-validation checklists, including incident contacts) must be kept current alongside any change to this gate.
+A future Mainnet trading release requires an independent audit of the actual deployment artifacts, verified Mainnet deployment addresses, licensing clearance, and explicit release approval. Release procedures must cover incident response and rollback. See [Mainnet preparation](docs/MAINNET_PREPARATION.md).

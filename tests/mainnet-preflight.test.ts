@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { Networks } from "@stellar/stellar-sdk";
 import { describe, expect, it, vi } from "vitest";
-import { mainnetPreflight } from "@/scripts/mainnet-preflight";
+import { mainnetPreflight } from "@/lib/stellar/mainnet-preflight";
 
 const endpoints = {
   MAINNET_RPC_URL: "https://rpc.example/provider-key",
