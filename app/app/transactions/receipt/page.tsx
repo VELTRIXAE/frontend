@@ -6,6 +6,7 @@ import { CopyReceiptLink } from "@/components/swap/copy-receipt-link";
 import { Card } from "@/components/ui/card";
 import { SwapReceiptLookup } from "@/components/swap/swap-receipt-lookup";
 import { fromBaseUnits } from "@/lib/amounts";
+import { config } from "@/lib/config";
 import { explorerTransactionUrl } from "@/lib/stellar/horizon";
 import { loadSwapReceipt } from "@/lib/stellar/swap-receipt";
 
@@ -25,7 +26,7 @@ export default async function SwapReceiptPage({ searchParams }: {
 }) {
   if (stellarNetwork(process.env.NEXT_PUBLIC_STELLAR_NETWORK) === "mainnet") redirect("/app");
   const { hash } = await searchParams;
-  const result = await loadSwapReceipt(typeof hash === "string" ? hash.trim() : "");
+  const result = await loadSwapReceipt(typeof hash === "string" ? hash.trim() : "", config.horizonUrl);
   const receipt = result.status === "ready" ? result.receipt : undefined;
 
   return <>

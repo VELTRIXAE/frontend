@@ -91,6 +91,7 @@ Wallet and backend tests are mocked unless explicitly documented as live. Playwr
 - [Architecture](docs/ARCHITECTURE.md)
 - [Frontend setup](docs/FRONTEND_SETUP.md)
 - [Wallet integration](docs/WALLET_INTEGRATION.md)
+- [Verify a Stellar Testnet swap receipt from another app](docs/RECEIPT_INTEGRATION.md)
 - [Backend integration](docs/BACKEND_INTEGRATION.md)
 - [Testing](docs/TESTING.md)
 - [Mainnet preparation](docs/MAINNET_PREPARATION.md)

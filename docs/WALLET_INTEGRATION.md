@@ -99,6 +99,8 @@ Stellar Horizon and the hosted transaction-status API independently confirmed su
 
 ### Share a verified swap receipt
 
+For a server-side integration that reads directly from Stellar Testnet, see the [receipt verification example](RECEIPT_INTEGRATION.md).
+
 After finality, use **View swap receipt** or enter the hash on **Transactions**. The receipt page works without connecting a wallet. Share its URL to let another person check the same result.
 
 The receipt compares the signed envelope with Horizon's transaction record and settlement effects. It shows the input, minimum output, actual settled output, signed fee limit, fee charged, transaction deadline, and ledger. The signed deadline is part of the transaction. The original quote countdown is only shown in the pre-signing review.
