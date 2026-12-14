@@ -1,7 +1,9 @@
 "use client";
 
 import { ArrowDown, CheckCircle2, ChevronDown, ExternalLink, Info, LoaderCircle, RefreshCw, Route, Settings2, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { swapReceiptPath } from "@/lib/swap-receipt-links";
 import { contractRegistry, isWriteEnabled } from "@/lib/config";
 import { api } from "@/lib/api/client";
 import type { PreparedSwap, Quote, QuoteRequest, Readiness, Token } from "@/lib/api/schemas";
@@ -335,6 +337,7 @@ export function SwapWidget(){
         role={status === "error" || status === "failed" || (!hash && (registryBlocked || assetError || quoteError)) ? "alert" : "status"}>
         {status === "success" ? <CheckCircle2/> : isWorking(status) ? <LoaderCircle className="spin"/> : status === "pending" ? <Info/> : <XCircle/>}
         <span>{message || (registryBlocked ? `Write actions disabled: ${registryReason}` : assetError || quoteError)}
+          {hash && (status === "success" || status === "failed") && <Link href={swapReceiptPath(hash)}>View swap receipt</Link>}
           {hash && <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View on Stellar Expert <ExternalLink/></a>}
         </span>
       </div>

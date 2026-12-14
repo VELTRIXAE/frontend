@@ -96,3 +96,11 @@ On December 12, 2026 at 08:15:21 UTC, Freighter 5.54.0 signed a swap directly fr
 The review displayed all three fields before Freighter opened. After Stellar RPC returned `PENDING`, the test browser dropped that response before it reached the app. The page showed **Swap pending**, displayed **Check swap status**, and blocked a retry. It preserved the signed transaction hash across reload and eventually showed **Swap finalized successfully** for that hash. The success message appeared after the initial 35-second browser check timed out. Only one transaction was submitted.
 
 Stellar Horizon and the hosted transaction-status API independently confirmed success for the same hash. [Stellar Expert receipt](https://stellar.expert/explorer/testnet/tx/d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3) · [Horizon receipt](https://horizon-testnet.stellar.org/transactions/d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3) · [Hosted status response](https://veltrixae.com/api/aggregator/transactions/d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)
+
+### Share a verified swap receipt
+
+After finality, use **View swap receipt** or enter the hash on **Transactions**. The receipt page works without connecting a wallet. Share its URL to let another person check the same result.
+
+The receipt compares the signed envelope with Horizon's transaction record and settlement effects. It shows the input, minimum output, actual settled output, signed fee limit, fee charged, transaction deadline, and ledger. The signed deadline is part of the transaction. The original quote countdown is only shown in the pre-signing review.
+
+Verification covers the documented XLM/VTXTEST Testnet forwarder. Horizon must still have the transaction and its settlement effects, so Testnet resets or missing index history can make a receipt unavailable. [Open the live-run receipt](https://veltrixae.com/app/transactions/receipt?hash=d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)

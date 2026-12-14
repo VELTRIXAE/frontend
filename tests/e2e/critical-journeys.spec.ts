@@ -107,7 +107,8 @@ test.beforeEach(async ({ page }) => {
 
 test("navigates from the landing page into the application", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Trade Beyond");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("verifiable receipts");
+  await expect(page.getByRole("link", { name: "View example receipt" })).toHaveAttribute("href", /\/app\/transactions\/receipt\?hash=[a-f0-9]{64}$/);
   await page.getByRole("link", { name: /launch app/i }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();

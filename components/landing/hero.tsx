@@ -1,4 +1,21 @@
 import { ArrowRight, Orbit } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { SwapPreview } from "./swap-preview";
-export function Hero() { return <main className="hero"><div className="container hero-grid"><div className="hero-copy"><div className="network-pill"><Orbit size={15}/> Built for Stellar</div><h1>Trade Beyond <span>Boundaries.</span></h1><p>A Stellar Testnet workspace for route discovery, wallet balances, and on-chain liquidity.</p><div className="hero-actions"><ButtonLink href="/app">Launch App <ArrowRight size={17}/></ButtonLink><ButtonLink href="/app/markets" variant="secondary">Explore Markets</ButtonLink></div></div><div className="hero-visual"><div className="orb orb-one"/><div className="orb orb-two"/><SwapPreview/></div></div></main>; }
+import { exampleSwapReceiptPath } from "@/lib/swap-receipt-links";
+
+export function Hero() {
+  return <main className="hero">
+    <div className="container hero-grid">
+      <div className="hero-copy">
+        <div className="network-pill"><Orbit size={15}/> Built for Stellar</div>
+        <h1>Stellar swaps with <span>verifiable receipts.</span></h1>
+        <p>Review the fee and minimum output before signing. See what settled and share the on-chain receipt after confirmation.</p>
+        <div className="hero-actions">
+          <ButtonLink href="/app/swap">Open Testnet swap <ArrowRight size={17}/></ButtonLink>
+          <ButtonLink href={exampleSwapReceiptPath} variant="secondary">View example receipt</ButtonLink>
+        </div>
+      </div>
+      <div className="hero-visual"><div className="orb orb-one"/><div className="orb orb-two"/><SwapPreview/></div>
+    </div>
+  </main>;
+}
