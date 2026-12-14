@@ -17,7 +17,7 @@ function endpoints({passphrase = Networks.PUBLIC, backend = "mainnet"} = {}) {
       expect(init?.method).toBeUndefined();
       return Response.json({network:backend,readOnly:true,mainnetEnabled:false,submitsTransactions:false,sequence:123});
     }
-    if (String(url).startsWith("https://horizon.stellar.org")) {
+    if (String(url) === mainnet.MAINNET_HORIZON_URL) {
       return Response.json({network_passphrase:Networks.PUBLIC,history_latest_ledger:122});
     }
     const { id, method } = JSON.parse(String(init?.body));
