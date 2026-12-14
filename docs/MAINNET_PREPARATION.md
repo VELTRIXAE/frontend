@@ -31,6 +31,8 @@ pnpm start
 
 Open **/app** to see the verified RPC, Horizon, and backend ledger heights. The frontend checks all three independently. A mismatched or unavailable endpoint leaves the diagnostics unverified. The Mainnet profile renders no wallet or trading controls and its proxy refuses trading requests. The hosted Vercel build explicitly selects Testnet in `vercel.json`.
 
+The [receipt CLI](RECEIPT_INTEGRATION.md#read-a-stellar-dex-receipt-on-mainnet) can also verify existing Stellar DEX path payments using Mainnet Horizon. This is a read-only path separate from the hosted trading UI and contract deployment.
+
 ## Work required before a release
 
 1. Extend the read-only Mainnet profiles to audited trading. Check that wallet, RPC, Horizon, quote, contract registry, and receipt network agree. Key pending transactions and explorer URLs by network. Test mixed-network rejection alongside the existing Testnet flow.
