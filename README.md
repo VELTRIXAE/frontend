@@ -1,19 +1,24 @@
 # VELTRIXAE Frontend
 
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-334155?logo=stellar&logoColor=white)](https://developers.stellar.org/docs/build/smart-contracts/overview)
 [![Frontend CI](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VELTRIXAE/frontend/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-VELTRIXAE is a non-custodial Stellar Testnet trading interface with shareable swap receipts. Before signing, users can review fees and the minimum output. After confirmation, anyone with the receipt link can compare the signed limits with the on-chain settlement. [Open the Testnet app](https://veltrixae.com) · [View the example receipt](https://veltrixae.com/app/transactions/receipt?hash=d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)
+**Review, sign, and verify Soroban swaps on Stellar Testnet.** The VELTRIXAE web app connects to Freighter, shows the transaction limits before signing, and makes the confirmed receipt shareable without a wallet.
 
-## What this repo is
+[Open the Testnet app](https://veltrixae.com/app/swap) · [View the wallet-free swap receipt](https://veltrixae.com/app/transactions/receipt?hash=58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03) · [Reproduce the Testnet evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/STELLAR_EVIDENCE.md)
 
-This is the web interface for VELTRIXAE, one of three repositories:
+## What VELTRIXAE adds to Stellar
 
-- **[Contract](https://github.com/VELTRIXAE/Contract)**: the Soroban route forwarder for Stellar Testnet.
-- **[Aggregator-and-Backend](https://github.com/VELTRIXAE/Aggregator-and-Backend)**: the service that indexes those contracts and serves tokens, pools, markets, quotes and unsigned swap preparation over `/api/v1`. It never holds keys or receives signed transactions.
-- **frontend** (this repo): a Next.js app that reads from the backend through a same-origin `/api/aggregator/*` proxy, reads balances from Horizon, asks Freighter to sign, and submits signed transactions directly to Stellar RPC.
+- **Review before signing.** The app displays the estimated network fee, minimum received, and quote expiry before opening Freighter. Pending recovery checks the original transaction hash before allowing another submission. [Wallet flow](docs/WALLET_INTEGRATION.md)
+- **Wallet-free settlement receipts.** Anyone with the link can compare the signed minimum and fee limit with the settled output and ledger fee. The Node.js example reads Stellar Testnet Horizon directly. [Receipt integration](docs/RECEIPT_INTEGRATION.md)
+- **Live Testnet evidence.** The December 14 Freighter swap at ledger **6,247,897** settled **0.9179391 VTXTEST** for **0.01 XLM** and charged **0.010815 XLM** in network fees. [Live swap and recovery](docs/WALLET_INTEGRATION.md#december-14-testnet-maintenance-and-swap) · [Deployed contract evidence](https://github.com/VELTRIXAE/Contract/blob/main/docs/TESTNET_EVIDENCE.md) · [Live API readiness](https://veltrixae.com/api/aggregator/readiness)
 
-In short, the contracts hold the on-chain logic, the backend turns chain state into quotes, and the frontend lets a user review and sign. Funds and keys stay with the user's wallet.
+## How the repos fit together
+
+- The [Contract repo](https://github.com/VELTRIXAE/Contract) contains the Soroban AMM and Testnet swap forwarder.
+- The [Aggregator and Backend repo](https://github.com/VELTRIXAE/Aggregator-and-Backend) verifies the contracts and serves quotes, pools, and unsigned swap preparation.
+- This Next.js app reads the backend through a same-origin proxy and account balances through Horizon. Freighter signs the transaction, and the app submits it directly to Stellar RPC.
 
 ## Interface screenshots
 
@@ -47,19 +52,19 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 | Observability | Privacy-conscious error monitoring and web-vitals reporting; frontend errors correlated with backend request identifiers |
 | Mainnet policy | Hosted trading uses Testnet. Isolated Mainnet builds provide read-only diagnostics. |
 
-The December 12, 2026 run confirmed a Freighter-signed swap from the hosted app and recovered its receipt after a reload. See the [receipt, fees, and recovery results](docs/WALLET_INTEGRATION.md#live-site-results), the [December 14 storage extension and fresh swap](docs/WALLET_INTEGRATION.md#december-14-testnet-maintenance-and-swap), and [live backend readiness](https://veltrixae.com/api/aggregator/readiness).
+The [December 12 live run](docs/WALLET_INTEGRATION.md#live-site-results) records the pre-signing review, fee, and recovery after a reload.
 
-## Development
+## Run the frontend locally
 
 Requires Node.js 22+ and pnpm 12.16.1.
 
 ```bash
 cp .env.example .env.local
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
-Open <http://localhost:3000>.
+Open <http://localhost:3000>. To run the frontend and backend together, set `VELTRIXAE_API_URL` to the backend origin in `.env.local`. See the [Backend quick start](https://github.com/VELTRIXAE/Aggregator-and-Backend#run-the-api-locally).
 
 ## Environment
 
