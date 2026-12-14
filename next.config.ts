@@ -1,29 +1,8 @@
 import type { NextConfig } from "next";
 
-/**
- * Build-time network policy.
- *
- * This product is Testnet-only. Refuse a build as soon as any public network
- * setting requests Mainnet rather than trying to make a partial readiness
- * decision in a second runtime gate.
- */
-function assertTestnetOnly(): void {
-  const network = (process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? "").toLowerCase();
-  const rpcUrl = (process.env.NEXT_PUBLIC_STELLAR_RPC_URL ?? "").toLowerCase();
-  const horizonUrl = (process.env.NEXT_PUBLIC_STELLAR_HORIZON_URL ?? "").toLowerCase();
-  const mainnetRequested =
-    network === "mainnet" ||
-    network === "public" ||
-    rpcUrl.includes("mainnet") ||
-    horizonUrl.includes("mainnet");
+import { validateNetworkProfile } from "./lib/network-profile";
 
-  if (!mainnetRequested) return;
-  throw new Error(
-    "Mainnet configuration was detected, but VELTRIXAE frontend is Testnet-only. Refusing to build.",
-  );
-}
-
-assertTestnetOnly();
+const networkProfile = validateNetworkProfile(process.env);
 
 /**
  * Production APIs must be HTTPS. During local development, allow the explicit
@@ -55,7 +34,7 @@ const nextConfig: NextConfig = {
   typescript: { ignoreBuildErrors: true },
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts"],
-    useOffline: true,
+    useOffline: networkProfile === "testnet",
   },
   async headers() {
     return [{ source: "/(.*)", headers: [

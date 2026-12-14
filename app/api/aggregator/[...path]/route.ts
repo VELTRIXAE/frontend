@@ -1,3 +1,4 @@
+import { stellarNetwork } from "@/lib/network-profile";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,9 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   const endpoint = path.join("/");
   const headers = { "cache-control": "no-store" };
   const error = (message: string, status: number, code: string) => Response.json({ error: { message, code } }, { status, headers });
+  if (stellarNetwork(process.env.NEXT_PUBLIC_STELLAR_NETWORK) === "mainnet") {
+    return error("Trading endpoints are disabled in the read-only Mainnet frontend.", 403, "READ_ONLY_PROFILE");
+  }
   if (!allowed.test(endpoint)) return error("Endpoint not supported.", 404, "NOT_FOUND");
   const writes = endpoint === "quotes" || endpoint === "swaps/prepare";
   if ((request.method === "POST") !== writes) return error("Method not supported.", 405, "METHOD_NOT_ALLOWED");

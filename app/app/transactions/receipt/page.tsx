@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { stellarNetwork } from "@/lib/network-profile";
 import Link from "next/link";
 import { CheckCircle2, ExternalLink, XCircle } from "lucide-react";
 import { CopyReceiptLink } from "@/components/swap/copy-receipt-link";
@@ -21,6 +23,7 @@ function utc(value: string) {
 export default async function SwapReceiptPage({ searchParams }: {
   searchParams: Promise<{ hash?: string | string[] }>;
 }) {
+  if (stellarNetwork(process.env.NEXT_PUBLIC_STELLAR_NETWORK) === "mainnet") redirect("/app");
   const { hash } = await searchParams;
   const result = await loadSwapReceipt(typeof hash === "string" ? hash.trim() : "");
   const receipt = result.status === "ready" ? result.receipt : undefined;

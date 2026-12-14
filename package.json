@@ -23,6 +23,7 @@
     "test:responsive": "playwright test --grep @responsive",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
+    "mainnet:preflight": "node --experimental-strip-types scripts/mainnet-preflight.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
