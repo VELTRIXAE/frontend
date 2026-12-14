@@ -1,5 +1,15 @@
 import { rpc, TransactionBuilder, Horizon } from "@stellar/stellar-sdk";
 import { config, networkPassphrase } from "@/lib/config";
+import { stellarNetwork } from "@/lib/network-profile";
+
+async function verifyTradingRpc(server: rpc.Server) {
+  if (stellarNetwork(process.env.NEXT_PUBLIC_STELLAR_NETWORK) !== "testnet") {
+    throw new Error("Transaction signing is disabled in the Mainnet profile.");
+  }
+  if ((await server.getNetwork()).passphrase !== networkPassphrase) {
+    throw new Error("Stellar RPC is on the wrong network. Switch to Testnet.");
+  }
+}
 
 export type SimulationIssueKind =
   | "insufficient_balance"
@@ -86,6 +96,7 @@ function extractRequiredTrustlines(result: rpc.Api.SimulateTransactionSuccessRes
 export async function simulateTransactionXdrDetailed(xdr: string): Promise<SimulationResult> {
   const transaction = TransactionBuilder.fromXDR(xdr, networkPassphrase);
   const server = new rpc.Server(config.rpcUrl);
+  await verifyTradingRpc(server);
   const result = await server.simulateTransaction(transaction);
 
   if (rpc.Api.isSimulationError(result)) {
@@ -128,6 +139,7 @@ export async function simulateTransactionXdrDetailed(xdr: string): Promise<Simul
 export async function submitSignedTransactionXdrDetailed(xdr: string): Promise<string> {
   const transaction = TransactionBuilder.fromXDR(xdr, networkPassphrase);
   const server = new rpc.Server(config.rpcUrl);
+  await verifyTradingRpc(server);
   const submitted = await server.sendTransaction(transaction);
   if (submitted.status === "ERROR") throw new Error("Stellar RPC rejected the signed transaction.");
   if (submitted.status === "TRY_AGAIN_LATER")
@@ -255,6 +267,7 @@ export async function simulateForSigning(xdr: string) {
   const server = new rpc.Server(config.rpcUrl);
   let result: Awaited<ReturnType<typeof server.simulateTransaction>>;
   try {
+    await verifyTradingRpc(server);
     result = await server.simulateTransaction(transaction);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Transaction simulation failed.";
@@ -292,6 +305,12 @@ export async function submitSignedTransactionXdr(xdr: string) {
     );
   }
   const server = new rpc.Server(config.rpcUrl);
+  try {
+    await verifyTradingRpc(server);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "RPC network verification failed.";
+    throw new SubmissionError("rejected", "Stellar RPC could not be verified as Testnet. No transaction was submitted.", { detail });
+  }
   let submitted: Awaited<ReturnType<typeof server.sendTransaction>>;
   try {
     submitted = await server.sendTransaction(transaction);

@@ -1,6 +1,6 @@
 # Mainnet preparation
 
-The deployed app and its wallet flow operate on Stellar Testnet. The first Mainnet task is a read-only preflight for candidate Stellar RPC and Horizon endpoints. It checks both services against the known Stellar Mainnet network passphrase and reports the latest ledgers each provides. It runs separately from the application with no wallet, deployment account, build flag, or signing key.
+The hosted app and its wallet flow operate on Stellar Testnet. A separate Mainnet profile provides read-only diagnostics and uses the same verification as the endpoint preflight. It checks both services against the known Stellar Mainnet network passphrase and reports the latest ledgers each provides. It runs separately from the application with no wallet, deployment account, build flag, or signing key.
 
 ## Verify candidate endpoints
 
@@ -16,9 +16,24 @@ The command calls RPC `getNetwork` and Horizon's root endpoint to verify their n
 
 A successful preflight verifies endpoint identity and connectivity. Each release still needs its own deployment and authorization evidence.
 
+## Run an isolated Mainnet diagnostics build
+
+Start the backend with `STELLAR_NETWORK=mainnet` and its separate `MAINNET_RPC_URL`. Keep Testnet manifests out of that process. In a clean frontend environment, set these values before building and keep them set when starting the server.
+
+```sh
+export NEXT_PUBLIC_STELLAR_NETWORK=mainnet
+export MAINNET_RPC_URL=https://mainnet.sorobanrpc.com
+export MAINNET_HORIZON_URL=https://horizon.stellar.org/
+export MAINNET_API_URL=http://127.0.0.1:3101
+pnpm build
+pnpm start
+```
+
+Open **/app** to see the verified RPC, Horizon, and backend ledger heights. The frontend checks all three independently. A mismatched or unavailable endpoint leaves the diagnostics unverified. The Mainnet profile renders no wallet or trading controls and its proxy refuses trading requests. The hosted Vercel build explicitly selects Testnet in `vercel.json`.
+
 ## Work required before a release
 
-1. Introduce explicit network profiles in the frontend and backend. Check that wallet, RPC, Horizon, quote, contract registry, and receipt network agree. Key pending transactions and explorer URLs by network. Test mixed-network rejection alongside the existing Testnet flow.
+1. Extend the read-only Mainnet profiles to audited trading. Check that wallet, RPC, Horizon, quote, contract registry, and receipt network agree. Key pending transactions and explorer URLs by network. Test mixed-network rejection alongside the existing Testnet flow.
 2. Verify the intended release WASM artifacts and their reproducible hashes. Complete the independent Soroban audit, remediation retest, and written licensing review for that release.
 3. Record the approved signer, deployment and upgrade authorities or immutable release policy, incident roles, and liquidity custody. Confirm the funded Mainnet account and launch authorization before any on-chain operation.
 4. Prepare deployment verification, monitoring, and rollback procedures. Enable trading only after reviewing deployment receipts, contract IDs and hashes, network configuration, and a controlled Mainnet smoke test.

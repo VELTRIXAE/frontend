@@ -1,5 +1,3 @@
-import { realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { Networks } from "@stellar/stellar-sdk";
 import { z } from "zod";
 
@@ -75,13 +73,4 @@ export async function mainnetPreflight(env: Readonly<Record<string, string | und
     horizonLatestLedger: horizon.data.history_latest_ledger,
     rpcMinusHorizonLedgers: latest.sequence - horizon.data.history_latest_ledger,
   } as const;
-}
-
-if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
-  try {
-    console.log(JSON.stringify(await mainnetPreflight(process.env), null, 2));
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "Mainnet preflight failed.");
-    process.exitCode = 1;
-  }
 }

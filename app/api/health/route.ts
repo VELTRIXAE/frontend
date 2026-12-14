@@ -1,3 +1,5 @@
+import { stellarNetwork } from "@/lib/network-profile";
+import { readMainnetStatus } from "@/lib/stellar/mainnet-status";
 import { NextResponse } from "next/server";
 import { config, mainnetGate } from "@/lib/config";
 
@@ -93,7 +95,15 @@ function buildMainnetGate(): MainnetGateStatus {
   };
 }
 
-export function GET() {
+export async function GET() {
+  if (stellarNetwork(process.env.NEXT_PUBLIC_STELLAR_NETWORK) === "mainnet") {
+    const status = await readMainnetStatus().catch(() => null);
+    return NextResponse.json({
+      network: "MAINNET", readOnly: true, integrationsReady: Boolean(status),
+      mainnetGate: { requested: true, enabled: false, reasons: ["Trading is disabled in the Mainnet profile."] },
+      status: status ? "ok" : "degraded",
+    }, { status: status ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+  }
   const integrations = buildIntegrationStatus();
   const configIssues = buildConfigIssues(integrations);
   const mainnetStatus = buildMainnetGate();

@@ -45,7 +45,7 @@ Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
 | USD prices, LP positions, history, volume, and TVL | Unavailable without verified providers/indexers |
 | End-to-end, responsive, and accessibility tests | Playwright with deterministic wallet/API fixtures; Chromium desktop and mobile projects; critical accessibility violations fail CI |
 | Observability | Privacy-conscious error monitoring and web-vitals reporting; frontend errors correlated with backend request identifiers |
-| Mainnet policy | Testnet only; builds reject Mainnet configuration and no release flag can override this |
+| Mainnet policy | Hosted trading uses Testnet. Isolated Mainnet builds provide read-only diagnostics. |
 
 The December 12, 2026 run confirmed a Freighter-signed swap from the hosted app and recovered its receipt after a reload. See the [receipt, fees, and recovery results](docs/WALLET_INTEGRATION.md#live-site-results), the [December 14 storage extension and fresh swap](docs/WALLET_INTEGRATION.md#december-14-testnet-maintenance-and-swap), and [live backend readiness](https://veltrixae.com/api/aggregator/readiness).
 
@@ -102,7 +102,7 @@ Wallet and backend tests are mocked unless explicitly documented as live. Playwr
 
 For Vercel, import the repository, use Node.js 22 and the pinned pnpm version, set `VELTRIXAE_API_URL` to the reachable HTTPS backend origin and `NEXT_PUBLIC_APP_URL` to the frontend URL, and deploy. The official VELTRIXAE Vercel project uses the Nexora Railway Testnet service by default. Browser API requests use the same-origin proxy, so the backend port need not be publicly forwarded when both processes run in the same Codespace.
 
-Mainnet is unsupported and rejected at build time. No environment release flag enables it. Future support requires an explicitly reviewed implementation. Executable Testnet trading must be demonstrated through backend readiness, verified contract identifiers, wallet review, independent simulation, direct RPC submission and finality. Mock wallet tests are not live integration evidence. Liquidity management and additional wallet integrations must remain labeled unavailable or unverified until their respective flows have evidence.
+Mainnet trading remains disabled. The separate Mainnet profile serves read-only diagnostics and cannot load the Testnet trading configuration. See the [Mainnet preparation guide](docs/MAINNET_PREPARATION.md). Executable Testnet trading must be demonstrated through backend readiness, verified contract identifiers, wallet review, independent simulation, direct RPC submission and finality. Mock wallet tests are not live integration evidence. Liquidity management and additional wallet integrations must remain labeled unavailable or unverified until their respective flows have evidence.
 
 Operational readiness requires the release, rollback, incident, and environment-validation checklists. Telemetry must never include wallet secrets, signed XDR, or sensitive account data. Health and configuration failures are observable, and frontend errors are correlated with backend request identifiers.
 
