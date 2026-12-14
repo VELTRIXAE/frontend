@@ -105,7 +105,7 @@ After finality, use **View swap receipt** or enter the hash on **Transactions**.
 
 The receipt compares the signed envelope with Horizon's transaction record and settlement effects. It shows the input, minimum output, actual settled output, signed fee limit, fee charged, transaction deadline, and ledger. The signed deadline is part of the transaction. The original quote countdown is only shown in the pre-signing review.
 
-Verification covers the documented XLM/VTXTEST Testnet forwarder. Horizon must still have the transaction and its settlement effects, so Testnet resets or missing index history can make a receipt unavailable. [Open the live-run receipt](https://veltrixae.com/app/transactions/receipt?hash=d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)
+Verification covers both swap modes on the documented XLM/VTXTEST Testnet forwarder and self-directed Stellar DEX path payments with distinct input and output assets. Horizon must still have the transaction and its settlement effects, so Testnet resets or missing index history can make a receipt unavailable. [Open the live-run receipt](https://veltrixae.com/app/transactions/receipt?hash=d8e25a036a4a9c428ddf75183647c2bab5bfe65dc9de199b6cc7deb5cb1cdeb3)
 
 ### December 14 Testnet maintenance and swap
 

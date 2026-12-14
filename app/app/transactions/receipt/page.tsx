@@ -13,7 +13,7 @@ import { loadSwapReceipt } from "@/lib/stellar/swap-receipt";
 const messages = {
   invalid: "Enter a 64-character Stellar transaction hash.",
   "not-found": "Horizon has no record for this hash. The transaction may still be pending or may no longer be available on Testnet.",
-  unsupported: "This transaction is outside the supported VELTRIXAE Testnet swap deployment.",
+  unsupported: "This transaction is outside the supported VELTRIXAE forwarder and Stellar DEX swap types.",
   unavailable: "The receipt could not be verified against Horizon. Try loading the page again.",
 };
 
@@ -43,16 +43,26 @@ export default async function SwapReceiptPage({ searchParams }: {
           </span>
         </div>
         <dl className="readiness-fields">
-          <div><dt>Signed input</dt><dd>{fromBaseUnits(receipt.amountIn, 7)} {receipt.inputCode}</dd></div>
-          <div><dt>Signed minimum received</dt><dd>{fromBaseUnits(receipt.minimumOut, 7)} {receipt.outputCode}</dd></div>
+          {receipt.amountIn !== null && receipt.minimumOut !== null && <>
+            <div><dt>Signed input</dt><dd>{fromBaseUnits(receipt.amountIn, 7)} {receipt.inputCode}</dd></div>
+            <div><dt>Signed minimum received</dt><dd>{fromBaseUnits(receipt.minimumOut, 7)} {receipt.outputCode}</dd></div>
+          </>}
+          {receipt.maximumIn !== null && receipt.amountOut !== null && <>
+            <div><dt>Signed maximum input</dt><dd>{fromBaseUnits(receipt.maximumIn, 7)} {receipt.inputCode}</dd></div>
+            <div><dt>Signed output</dt><dd>{fromBaseUnits(receipt.amountOut, 7)} {receipt.outputCode}</dd></div>
+          </>}
+          <div><dt>Settled input</dt><dd>{receipt.settledInput ? `${fromBaseUnits(receipt.settledInput, 7)} ${receipt.inputCode}` : "Swap failed"}</dd></div>
           <div><dt>Settled output</dt><dd>{receipt.received ? `${fromBaseUnits(receipt.received, 7)} ${receipt.outputCode}` : "Swap failed"}</dd></div>
           <div><dt>Signed network fee limit</dt><dd>{fromBaseUnits(receipt.maxFee, 7)} XLM</dd></div>
           <div><dt>Network fee charged</dt><dd>{fromBaseUnits(receipt.feeCharged, 7)} XLM</dd></div>
-          <div><dt>Signed transaction deadline</dt><dd><time dateTime={receipt.deadline}>{utc(receipt.deadline)}</time></dd></div>
+          {receipt.deadline && <div><dt>Signed transaction deadline</dt><dd><time dateTime={receipt.deadline}>{utc(receipt.deadline)}</time></dd></div>}
         </dl>
         <p>Ledger <strong>{new Intl.NumberFormat("en").format(receipt.ledger)}</strong> closed at <time dateTime={receipt.closeTime}>{utc(receipt.closeTime)}</time></p>
         <p>Transaction hash <code>{receipt.hash}</code></p>
-        <p>Swap contract <code>{receipt.forwarder}</code></p>
+        <p>Venue <strong>{receipt.venue === "stellar-dex" ? "Stellar DEX" : "VELTRIXAE"}</strong></p>
+        {receipt.forwarder && <p>Swap contract <code>{receipt.forwarder}</code></p>}
+        {receipt.inputIssuer && <p>{receipt.inputCode} input issuer <code>{receipt.inputIssuer}</code></p>}
+        {receipt.outputIssuer && <p>{receipt.outputCode} output issuer <code>{receipt.outputIssuer}</code></p>}
         <div className="receipt-links">
           <CopyReceiptLink hash={receipt.hash} />
           <a href={explorerTransactionUrl(receipt.hash)} target="_blank" rel="noreferrer">View on Stellar Expert <ExternalLink aria-hidden /></a>
