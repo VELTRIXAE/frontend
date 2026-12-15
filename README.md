@@ -8,6 +8,31 @@
 
 [Open the Testnet app](https://veltrixae.com/app/swap) · [View the wallet-free swap receipt](https://veltrixae.com/app/transactions/receipt?hash=58a8cf66a63408bf613cede75f6d32faa5121afc1eb1a62544ac6a683438df03) · [Reproduce the Testnet evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/STELLAR_EVIDENCE.md)
 
+## DoraHacks Submission — VELTRIXAE Swap Receipt Verifier
+
+For Stellar Hacks: Full Orbit, we built a shareable receipt page and a command-line verifier for wallet teams, explorers, and support teams. Given a transaction hash, they can compare the signed trade limits with the actual settlement and network fee. The verifier reads Stellar Horizon directly and works without a wallet, API key, or VELTRIXAE backend.
+
+The existing VELTRIXAE Testnet exchange supplies the Soroban swap venue. During the submission window we added [shareable receipts (#99)](https://github.com/VELTRIXAE/frontend/pull/99), [a portable Node.js verifier (#102)](https://github.com/VELTRIXAE/frontend/pull/102), and [support for exact-output Soroban swaps and self-directed Stellar DEX strict-send and strict-receive path payments (#104)](https://github.com/VELTRIXAE/frontend/pull/104).
+
+### Verify two Testnet receipts
+
+| Testnet swap | Signed terms | Actual settlement | Network fee |
+| --- | --- | --- | --- |
+| VELTRIXAE Soroban exact output ([receipt](https://veltrixae.com/app/transactions/receipt?hash=19acb3b8bb7956aa35d58eb9940e26e43d2f191abb57b8212e630473c84e20bf) · [ledger transaction](https://stellar.expert/explorer/testnet/tx/19acb3b8bb7956aa35d58eb9940e26e43d2f191abb57b8212e630473c84e20bf)) | Spend up to 0.010892 XLM for exactly 1 VTXTEST | 0.0108378 XLM → 1 VTXTEST | 0.0015543 XLM |
+| Stellar DEX strict receive ([receipt](https://veltrixae.com/app/transactions/receipt?hash=a4372a9db939da7b5bfc9f301a9c851e61d6ce7e9e19a46d392883e001c957d5) · [ledger transaction](https://stellar.expert/explorer/testnet/tx/a4372a9db939da7b5bfc9f301a9c851e61d6ce7e9e19a46d392883e001c957d5)) | Spend up to 0.0084956 XLM for exactly 0.01 USDC | 0.0042478 XLM → 0.01 USDC | 0.00001 XLM |
+
+The December 12 Soroban transaction is historical Testnet evidence used to exercise the new exact-output verifier. The December 14 DEX transaction settled during the submission window. Settlement amounts exclude the network fee, which is shown separately.
+
+From the repository root, use Node.js 22+ and pnpm 12.16.1 to run both checks directly against Testnet Horizon.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+node --experimental-strip-types examples/verify-swap-receipt.mjs 19acb3b8bb7956aa35d58eb9940e26e43d2f191abb57b8212e630473c84e20bf
+node --experimental-strip-types examples/verify-swap-receipt.mjs a4372a9db939da7b5bfc9f301a9c851e61d6ce7e9e19a46d392883e001c957d5
+```
+
+Both runs should exit with code `0` and return `status: "ready"` with `receipt.success: true`. The JSON expresses amounts in seven-decimal base units. See the [receipt integration guide](docs/RECEIPT_INTEGRATION.md) for field definitions and supported operations. Verification uses retained Horizon records, which may disappear after a Testnet reset.
+
 ## What VELTRIXAE adds to Stellar
 
 - **Review before signing.** The app displays the estimated network fee, minimum received, and quote expiry before opening Freighter. Pending recovery checks the original transaction hash before allowing another submission. [Wallet flow](docs/WALLET_INTEGRATION.md)
