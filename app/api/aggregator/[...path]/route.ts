@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 export const dynamic = "force-dynamic";
 
 const hostedFrontends = new Set(["veltrixae.vercel.app", "veltrixae.com", "www.veltrixae.com"]);
-const hostedTestnetBackend = "https://veltrixae-api-production.up.railway.app";
+const hostedTestnetBackend = "https://veltrixae-testnet-api.onrender.com";
 
 const allowed = /^(?:health|readiness|tokens|pools(?:\/[A-Z2-7]{56})?|markets|quotes|swaps\/prepare|network\/status|analytics\/overview|transactions\/[a-fA-F0-9]{64})$/;
 
