@@ -8,6 +8,9 @@ Wallets, explorers, and support tools can take a VELTRIXAE transaction hash and 
 | --- | --- | --- |
 | VELTRIXAE Soroban forwarder | Exact input and exact output for XLM/VTXTEST | Testnet |
 | Stellar DEX | Single-operation, self-directed path payments with distinct input and output assets. Strict send fixes the input and strict receive fixes the output. | Testnet and read-only Mainnet CLI |
+| Aquarius router | Self-directed `swap_chained` and `swap_chained_strict_receive` routes with Stellar classic asset endpoints | Testnet |
+
+The Aquarius adapter checks the pinned Testnet router, signed route endpoints, source account, and u128 limit arguments. Strict receive records the signed cap as its gross debit and subtracts the refund to calculate the actual input. Successful receipts resolve other classic assets through their Horizon code and issuer and match the resulting Stellar Asset Contract ID against the signed route. The verifier can show failed XLM/AQUA swaps with no settlement effects.
 
 ## Run a known Testnet receipt
 
@@ -31,6 +34,8 @@ Pass any of these transaction hashes to the same command. Amounts below come fro
 | [VELTRIXAE reverse exact output](https://stellar.expert/explorer/testnet/tx/13d5624facdd31ac53225491589e3f5615a11c5a3bfe491d056fc80f6199a05b) | Maximum 0.9329813 VTXTEST for exactly 0.01 XLM | 0.9283396 VTXTEST → 0.01 XLM | 0.0015545 XLM |
 | [Stellar DEX strict send](https://stellar.expert/explorer/testnet/tx/cb834aba16054d696e2f8c645f51d321d6bdc2f5a3696f0b65f506c1178a1b2a) | Exactly 1,653.9222 XLM for at least 195.8005651 PUSD | 1,653.9222 XLM → 195.9965617 PUSD | 0.00001 XLM |
 | [Stellar DEX strict receive](https://stellar.expert/explorer/testnet/tx/a4372a9db939da7b5bfc9f301a9c851e61d6ce7e9e19a46d392883e001c957d5) | Maximum 0.0084956 XLM for exactly 0.01 USDC | 0.0042478 XLM → 0.01 USDC | 0.00001 XLM |
+| [Aquarius exact input](https://stellar.expert/explorer/testnet/tx/b2a96d1f7fb17962eb9dcfdd430cfca9d81ede83b9c143bd5260482965413197) | Exactly 0.1 XLM for at least 286.7186343 AQUA | 0.1 XLM → 289.6147822 AQUA | 0.0084115 XLM |
+| [Aquarius exact output](https://stellar.expert/explorer/testnet/tx/61d0a129f72133a5b30a52d79dbb068aba58fb4743b009a0d293d1f149cb5a65) | Maximum 0.0000337 XLM for exactly 0.1 AQUA | 0.0000333 XLM → 0.1 AQUA | 0.0883155 XLM |
 
 ## Use the result in an integration
 

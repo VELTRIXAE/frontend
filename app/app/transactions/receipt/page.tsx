@@ -13,9 +13,11 @@ import { loadSwapReceipt } from "@/lib/stellar/swap-receipt";
 const messages = {
   invalid: "Enter a 64-character Stellar transaction hash.",
   "not-found": "Horizon has no record for this hash. The transaction may still be pending or may no longer be available on Testnet.",
-  unsupported: "This transaction is outside the supported VELTRIXAE forwarder and Stellar DEX swap types.",
+  unsupported: "This transaction is outside the supported VELTRIXAE, Stellar DEX, and Aquarius swap types.",
   unavailable: "The receipt could not be verified against Horizon. Try loading the page again.",
 };
+
+const venueLabels = { veltrixae: "VELTRIXAE", "stellar-dex": "Stellar DEX", aquarius: "Aquarius" };
 
 function utc(value: string) {
   return value.replace("T", " ").replace(/\.\d+Z$|Z$/, " UTC");
@@ -28,6 +30,7 @@ export default async function SwapReceiptPage({ searchParams }: {
   const { hash } = await searchParams;
   const result = await loadSwapReceipt(typeof hash === "string" ? hash.trim() : "", config.horizonUrl);
   const receipt = result.status === "ready" ? result.receipt : undefined;
+  const swapContract = receipt?.forwarder ?? receipt?.router;
 
   return <>
     <div className="page-title">
@@ -59,8 +62,8 @@ export default async function SwapReceiptPage({ searchParams }: {
         </dl>
         <p>Ledger <strong>{new Intl.NumberFormat("en").format(receipt.ledger)}</strong> closed at <time dateTime={receipt.closeTime}>{utc(receipt.closeTime)}</time></p>
         <p>Transaction hash <code>{receipt.hash}</code></p>
-        <p>Venue <strong>{receipt.venue === "stellar-dex" ? "Stellar DEX" : "VELTRIXAE"}</strong></p>
-        {receipt.forwarder && <p>Swap contract <code>{receipt.forwarder}</code></p>}
+        <p>Venue <strong>{venueLabels[receipt.venue]}</strong></p>
+        {swapContract && <p>Swap contract <code>{swapContract}</code></p>}
         {receipt.inputIssuer && <p>{receipt.inputCode} input issuer <code>{receipt.inputIssuer}</code></p>}
         {receipt.outputIssuer && <p>{receipt.outputCode} output issuer <code>{receipt.outputIssuer}</code></p>}
         <div className="receipt-links">

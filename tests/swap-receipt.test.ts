@@ -159,3 +159,74 @@ describe("public Testnet swap receipts", () => {
     await expect(loadSwapReceipt("a".repeat(64))).resolves.toEqual({ status: "unavailable" });
   });
 });
+
+const aquaRouter = "CBCFTQSPDBAIZ6R6PJQKSQWKNKWH2QIV3I4J72SHWBIK3ADRRAM5A6GD";
+const aquaIssuer = "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER";
+const xlm = Asset.native();
+const aqua = new Asset("AQUA", aquaIssuer);
+const usdc = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+
+function aquariusTransaction(exactOut: boolean, output = aqua, recipient = account, router = aquaRouter) {
+  const chain = xdr.ScVal.scvVec([
+    xdr.ScVal.scvVec([
+      xdr.ScVal.scvVec([tokenAddress(xlm), tokenAddress(output)]),
+      xdr.ScVal.scvBytes(Buffer.alloc(32)),
+      tokenAddress(output),
+    ]),
+  ]);
+  const tx = new TransactionBuilder(new Account(account, "0"), {
+    fee: "2000000", networkPassphrase: Networks.TESTNET,
+  }).addOperation(new Contract(router).call(
+    exactOut ? "swap_chained_strict_receive" : "swap_chained",
+    new Address(recipient).toScVal(), chain, tokenAddress(xlm),
+    nativeToScVal(exactOut ? 1000000n : 333n, { type: "u128" }),
+    nativeToScVal(exactOut ? 337n : 900000n, { type: "u128" }),
+  )).setTimeout(0).build();
+  tx.sign(signer);
+  return {
+    hash: Buffer.from(tx.hash()).toString("hex"),
+    ledger: 6328590,
+    successful: true,
+    created_at: "2026-12-19T07:50:05Z",
+    fee_charged: "883155",
+    envelope_xdr: tx.toXDR(),
+  };
+}
+
+describe("Aquarius Testnet router receipts", () => {
+  const sent = { account, type: "account_debited", asset_type: "native", amount: "0.0000337" };
+  const refund = { account, type: "account_credited", asset_type: "native", amount: "0.0000004" };
+  const received = { account, type: "account_credited", asset_type: "credit_alphanum4",
+    asset_code: "AQUA", asset_issuer: aquaIssuer, amount: "0.1000000" };
+
+  it("matches the exact-input amount and minimum to the signed route's classic assets", () => {
+    const trade = aquariusTransaction(false, usdc);
+    const credited = { ...received, asset_code: usdc.getCode(), asset_issuer: usdc.getIssuer() };
+    expect(verifySwapReceipt(trade.hash, trade, [{ ...sent, amount: "0.0000333" }, credited])).toMatchObject({
+      venue: "aquarius", router: aquaRouter, kind: "exactIn", amountIn: "333", minimumOut: "900000",
+      outputCode: "USDC", outputIssuer: usdc.getIssuer(), received: "1000000",
+    });
+  });
+
+  it("reconciles the strict-receive refund against the gross debit and signed cap", () => {
+    const trade = aquariusTransaction(true);
+    expect(verifySwapReceipt(trade.hash, trade, [sent, received, refund])).toMatchObject({
+      venue: "aquarius", kind: "exactOut", maximumIn: "337", amountOut: "1000000", settledInput: "333",
+    });
+    expect(() => verifySwapReceipt(trade.hash, trade, [{ ...sent, amount: "0.0000338" }, received, refund]))
+      .toThrow(/signed input cap/);
+    expect(() => verifySwapReceipt(trade.hash, trade, [sent, received, refund, refund])).toThrow(/ambiguous/);
+    expect(() => verifySwapReceipt(trade.hash, trade, [sent, { ...received, asset_issuer: issuer }, refund]))
+      .toThrow(/effects/);
+  });
+
+  it("recognizes only the pinned Testnet router and transactions paying their source", () => {
+    for (const trade of [aquariusTransaction(true, aqua, Keypair.random().publicKey()),
+      aquariusTransaction(true, aqua, account, forwarder)]) {
+      expect(verifySwapReceipt(trade.hash, trade, [sent, received, refund])).toBeNull();
+    }
+    const trade = aquariusTransaction(true);
+    const mainnetHash = Buffer.from(TransactionBuilder.fromXDR(trade.envelope_xdr, Networks.PUBLIC).hash()).toString("hex");
+    expect(verifySwapReceipt(mainnetHash, { ...trade, hash: mainnetHash }, [sent, received, refund], "mainnet")).toBeNull();
+  });
+});

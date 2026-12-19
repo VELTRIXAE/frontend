@@ -35,7 +35,7 @@ Both runs should exit with code `0` and return `status: "ready"` with `receipt.s
 
 ## Cross-venue Testnet swap results
 
-On December 19, 2026, the backend regression runner signed and confirmed six swaps on Stellar Testnet. The frontend receipt verifier supports the VELTRIXAE and Stellar DEX operations in the table. Aquarius is covered by the backend runner. Use the [receipt integration guide](docs/RECEIPT_INTEGRATION.md) to replay the supported receipts without a wallet.
+On December 19, 2026, the backend regression runner signed and confirmed six swaps on Stellar Testnet. The frontend receipt verifier can replay all six receipts, including the Aquarius router’s exact-output refund. Use the [receipt integration guide](docs/RECEIPT_INTEGRATION.md) to replay the supported receipts without a wallet.
 
 | Venue | Exact-input settlement and receipt | Exact-output settlement and receipt |
 | --- | --- | --- |
