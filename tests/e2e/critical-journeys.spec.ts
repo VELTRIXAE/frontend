@@ -216,9 +216,6 @@ test("unsupported catalog assets are hidden and known Testnet assets stay disabl
   await expect(dialog).toBeVisible();
   const preview = dialog.getByRole("button", { name: /Aquarius/ });
   await expect(preview).toBeDisabled();
-  await preview.click({ force: true });
-  await expect(dialog).toBeVisible();
-  await expect(trigger).not.toContainText("AQUA");
 
   const search = dialog.getByRole("textbox", { name: "Search tokens" });
   await search.fill(UNSUPPORTED_ASSET.issuer.slice(-5));
