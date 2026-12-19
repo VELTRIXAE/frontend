@@ -2,10 +2,11 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Token } from "@/lib/api/schemas";
+import { nativeXlm } from "@/lib/config";
 
 // These identities settled public Testnet swaps. Only the API list can enable selection.
-const testnetAssets = [
-  { symbol: "XLM", name: "Stellar Lumens", contract: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" },
+const testnetAssets: ReadonlyArray<{ symbol: string; name: string; contract: string; issuer?: string }> = [
+  nativeXlm,
   { symbol: "USDC", name: "USD Coin", contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA", issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" },
   { symbol: "AQUA", name: "Aquarius", contract: "CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE", issuer: "GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER" },
   { symbol: "VTXTEST", name: "VELTRIXAE test token", contract: "CATUXA73GNIFNYHQC2UOMNSKITZGMXN2TBNRATWP6ELFCTLU6C6MZMKO", issuer: "GCAJANNSDG6ZRFZFPGGMZYWXZBA4YL2GW2SJMGL77S5XRU7EQFEX3LK6" },

@@ -4,7 +4,7 @@ import { ArrowDown, CheckCircle2, ChevronDown, ExternalLink, Info, LoaderCircle,
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { swapReceiptPath } from "@/lib/swap-receipt-links";
-import { contractRegistry, isWriteEnabled } from "@/lib/config";
+import { contractRegistry, isWriteEnabled, nativeXlm } from "@/lib/config";
 import { api } from "@/lib/api/client";
 import type { PreparedSwap, Quote, QuoteRequest, Readiness, Token } from "@/lib/api/schemas";
 import { fromBaseUnits, quoteRate, toBaseUnits } from "@/lib/amounts";
@@ -122,8 +122,9 @@ export function SwapWidget(){
 
   useEffect(() => {
     const controller = new AbortController();
-    void api.tokens(controller.signal).then(({ tokens }) => {
+    void api.tokens(controller.signal).then(({ tokens: records }) => {
       if (controller.signal.aborted) return;
+      const tokens = records.map(token => token.contract === nativeXlm.contract ? { ...token, ...nativeXlm } : token);
       setAssets(tokens);
       setSell((previous) => previous ?? tokens[0]);
       setBuy((previous) => previous ?? tokens[1]);

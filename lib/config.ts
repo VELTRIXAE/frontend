@@ -1,4 +1,4 @@
-import { Networks, StrKey } from "@stellar/stellar-sdk";
+import { Asset, Networks, StrKey } from "@stellar/stellar-sdk";
 import { z } from "zod";
 
 const publicConfigSchema = z.object({
@@ -30,6 +30,11 @@ export const config = publicConfigSchema.parse({
 });
 
 export const networkPassphrase = Networks.TESTNET;
+export const nativeXlm = {
+  contract: Asset.native().contractId(networkPassphrase),
+  symbol: "XLM",
+  name: "Stellar Lumens",
+} as const;
 
 export const pricingSource = {
   name: "CoinGecko",
