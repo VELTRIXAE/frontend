@@ -33,6 +33,18 @@ node --experimental-strip-types examples/verify-swap-receipt.mjs a4372a9db939da7
 
 Both runs should exit with code `0` and return `status: "ready"` with `receipt.success: true`. The JSON expresses amounts in seven-decimal base units. See the [receipt integration guide](docs/RECEIPT_INTEGRATION.md) for field definitions and supported operations. Verification uses retained Horizon records, which may disappear after a Testnet reset.
 
+## Cross-venue Testnet swap results
+
+On December 19, 2026, the backend regression runner signed and confirmed six swaps on Stellar Testnet. The frontend receipt verifier supports the VELTRIXAE and Stellar DEX operations in the table. Aquarius is covered by the backend runner. Use the [receipt integration guide](docs/RECEIPT_INTEGRATION.md) to replay the supported receipts without a wallet.
+
+| Venue | Exact-input settlement and receipt | Exact-output settlement and receipt |
+| --- | --- | --- |
+| VELTRIXAE | [0.05 XLM → 4.5634779 VTXTEST](https://stellar.expert/explorer/testnet/tx/06fee8cd0a9fdc7632bdc6a590d63d74c55eef97ca4f7ea360f1ba8296c6caac) | [0.0110207 XLM → 1 VTXTEST](https://stellar.expert/explorer/testnet/tx/c7afa62d99d373fbbee1b2885041ed2ac13dfa1339bcc808766a5764fe484317) |
+| Stellar DEX | [0.1 XLM → 0.2220805 USDC](https://stellar.expert/explorer/testnet/tx/5b8080c101ac007ba8a1d1976a7096c326caddee969ff32543d14064fb30c1cb) | [0.0045029 XLM → 0.01 USDC](https://stellar.expert/explorer/testnet/tx/1272d9ccad11441bf575a30c508518fb7f4bf9c158ea6ef2e6f604e2dd4dcf01) |
+| Aquarius | [0.1 XLM → 289.6147822 AQUA](https://stellar.expert/explorer/testnet/tx/b2a96d1f7fb17962eb9dcfdd430cfca9d81ede83b9c143bd5260482965413197) | [0.0000333 XLM → 0.1 AQUA](https://stellar.expert/explorer/testnet/tx/61d0a129f72133a5b30a52d79dbb068aba58fb4743b009a0d293d1f149cb5a65) |
+
+At the expiry boundary, the runner blocked all three stale quotes before signing or submission. The [regression report](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/TESTNET_SWAP_REGRESSION.md) lists each signed limit and charged network fee, with reproduction commands and [machine-readable evidence](https://github.com/VELTRIXAE/Aggregator-and-Backend/blob/main/docs/evidence/testnet-swap-regression-2026-12-19.json).
+
 ## What VELTRIXAE adds to Stellar
 
 - **Review before signing.** The app displays the estimated network fee, minimum received, and quote expiry before opening Freighter. Pending recovery checks the original transaction hash before allowing another submission. [Wallet flow](docs/WALLET_INTEGRATION.md)
