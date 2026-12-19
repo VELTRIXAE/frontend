@@ -222,7 +222,20 @@ test("known Testnet assets can be selected while arbitrary issuers stay hidden",
   await search.clear();
   await dialog.getByRole("button", { name: /Aquarius/ }).click();
   await expect(trigger).toContainText("AQUA");
-  await expect(page.locator(".swap-input .token-select").last()).toContainText("USDC");
+  await expect(page.locator(".swap-input .token-select").last()).toContainText("XLM");
+  await page.route("https://horizon-testnet.stellar.org/paths/strict-send?**", async route => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(query.get("source_asset_code")).toBe("AQUA");
+    expect(query.get("destination_assets")).toBe("native");
+    await route.fulfill({ json: { _embedded: { records: [{
+      source_asset_type: "credit_alphanum4", source_asset_code: "AQUA",
+      source_asset_issuer: query.get("source_asset_issuer"),
+      source_amount: "0.1", destination_asset_type: "native", destination_amount: "0.05", path: [],
+    }] } } });
+  });
+  await page.getByRole("textbox", { name: "Sell amount" }).fill("0.1");
+  await expect(page.getByRole("textbox", { name: "Estimated buy amount" })).toHaveValue("0.05");
+  await expect(page.locator(".route-card").getByText("Stellar DEX", { exact: true })).toBeVisible();
 });
 
 for (const viewport of [
