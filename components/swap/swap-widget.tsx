@@ -11,6 +11,7 @@ import { fromBaseUnits, quoteRate, toBaseUnits } from "@/lib/amounts";
 import { reviewPreparedSwap, reviewSignedSwap } from "@/lib/stellar/verified-swap";
 import { reconcileTransaction, simulateTransactionXdr, SubmissionError, submitSignedTransactionXdr } from "@/lib/stellar/simulation";
 import { assetCode } from "@/lib/stellar/horizon";
+import { classicSwapTokens, isClassicSwapPair, prepareClassicSwap, quoteClassicSwap, type ClassicSwapQuote } from "@/lib/stellar/classic-swap";
 import { useAccount } from "@/components/wallet/account-provider";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useWallet } from "@/components/wallet/wallet-provider";
@@ -19,13 +20,18 @@ import { Card } from "@/components/ui/card";
 import { TokenSelector } from "./token-selector";
 
 type Status = "idle" | "preparing" | "simulating" | "review" | "signing" | "submitting" | "confirming" | "pending" | "success" | "failed" | "error";
-type SwapReview = { prepared: PreparedSwap; expectedHash: Uint8Array; account: string };
+type DisplayQuote = Quote | ClassicSwapQuote;
+type ReviewedSwap = Pick<PreparedSwap, "transactionXdr" | "totalFee" | "transactionExpiresAt" | "contractIds"> & {
+  aggregator?: string;
+  quote: DisplayQuote;
+};
+type SwapReview = { prepared: ReviewedSwap; expectedHash: Uint8Array; account: string };
 const pendingSwapKey = "veltrixae:testnet:pending-swap";
 const isWorking = (status: Status) => ["preparing", "simulating", "signing", "submitting", "confirming"].includes(status);
 const pendingMessage = "Swap pending. Stellar has not confirmed the outcome. Check its status before retrying.";
 const retryMessage = "Safe to retry with a fresh quote.";
 const errorText = (error: unknown) => error instanceof Error ? error.message : "Swap failed.";
-const reviewExpiry = (prepared: PreparedSwap) => Math.min(prepared.quote.expiresAt, prepared.transactionExpiresAt ?? prepared.quote.expiresAt);
+const reviewExpiry = (prepared: ReviewedSwap) => Math.min(prepared.quote.expiresAt, prepared.transactionExpiresAt ?? prepared.quote.expiresAt);
 
 function forgetPendingSwap() {
   try { sessionStorage.removeItem(pendingSwapKey); } catch { /* Keep the current in-memory result. */ }
@@ -37,7 +43,7 @@ export function SwapWidget(){
   const wallet=useWallet(); const {account}=useAccount();
   const [assets,setAssets]=useState<Token[]>([]); const [sell,setSell]=useState<Token>(); const [buy,setBuy]=useState<Token>();
   const [amount,setAmount]=useState(""); const [slippage,setSlippage]=useState(50); const [settings,setSettings]=useState(false);
-  const [quote,setQuote]=useState<Quote>(); const [status,setStatus]=useState<Status>("idle"); const [message,setMessage]=useState(""); const [hash,setHash]=useState(""); const [assetError,setAssetError]=useState(""); const [now,setNow]=useState(()=>Date.now());
+  const [quote,setQuote]=useState<DisplayQuote>(); const [status,setStatus]=useState<Status>("idle"); const [message,setMessage]=useState(""); const [hash,setHash]=useState(""); const [assetError,setAssetError]=useState(""); const [now,setNow]=useState(()=>Date.now());
   const [connectionAttempt,setConnectionAttempt]=useState(0);
   const [quoteAttempt,setQuoteAttempt]=useState(0);
   const [readiness,setReadiness]=useState<Readiness>(); const [readinessError,setReadinessError]=useState("");
@@ -139,6 +145,9 @@ export function SwapWidget(){
     return () => controller.abort();
   }, [connectionAttempt]);
 
+  const classicPair = Boolean(sell && buy && isClassicSwapPair(sell.contract, buy.contract));
+  const pickerAssets = [...assets, ...classicSwapTokens.filter(token => !assets.some(asset => asset.contract === token.contract))];
+
   const request=useMemo<QuoteRequest|undefined>(()=>{if(!sell||!buy||!amount)return;try{const units=toBaseUnits(amount,sell.decimals);if(BigInt(units)<=0n)return;return{tokenIn:sell.contract,tokenOut:buy.contract,amount:units,kind:"exactIn",slippageBps:slippage,maxHops:3}}catch{return}},[amount,buy,sell,slippage]);
 
   useEffect(() => {
@@ -149,7 +158,7 @@ export function SwapWidget(){
       setQuoteLoading(true);
       setQuoteError("");
       try {
-        const result = await api.quote(request, controller.signal);
+        const result = await (classicPair ? quoteClassicSwap(request, controller.signal) : api.quote(request, controller.signal));
         if (controller.signal.aborted) return;
         setQuote(result);
         setNow(Date.now());
@@ -166,7 +175,7 @@ export function SwapWidget(){
       window.clearTimeout(timer);
       window.clearTimeout(expiryTimer);
     };
-  }, [request, quoteAttempt]);
+  }, [request, quoteAttempt, classicPair]);
 
   const balance=useMemo(()=>{if(!sell||!account)return"—";const found=account.balances.find(item=>assetCode(item)===sell.asset?.code&&(!sell.asset?.issuer||item.asset_issuer===sell.asset.issuer));return found?found.balance:"0"},[account,sell]);
   const expired=Boolean(quote&&quote.expiresAt<=now);
@@ -174,10 +183,13 @@ export function SwapWidget(){
   const localRegistryReady=isWriteEnabled();
   const registryReady=Boolean(readiness?.swapPreparationAvailable)&&localRegistryReady;
   const registryBlocked=Boolean(readinessError)||Boolean(readiness&&!registryReady);
+  const swapReady = classicPair || registryReady;
+  const swapBlocked = !classicPair && registryBlocked;
+  const swapAssetError = classicPair ? "" : assetError;
   const registryReason=readinessError?readinessError:readiness?.deployment.code==="RESTORATION_REQUIRED"?"The Testnet AMM state needs restoration before writes can be verified.":readiness?.deployment.status==="not-configured"?"No replacement AMM is configured on Stellar Testnet.":readiness?.deployment.status==="failed"?"The Testnet AMM could not be verified.":readiness?.aggregator.status==="not-deployed"?"There is no deployed aggregator yet on Stellar Testnet.":readiness?.liquidity.status==="empty"?"The verified Testnet AMM has no pools yet.":readiness?.liquidity.status==="unfunded"?"The verified Testnet AMM has no funded pools yet.":readiness?.blockers.length?`Backend gate: ${readiness.blockers.join(", ")}.`:!localRegistryReady?"The frontend has no verified Testnet contracts configured.":"";
   const action = !wallet.correctNetwork ? "Switch wallet to Testnet"
-    : registryBlocked ? "Contracts unverified — writes disabled"
-    : assetError ? "Aggregator unavailable"
+    : swapBlocked ? "Contracts unverified — writes disabled"
+    : swapAssetError ? "Aggregator unavailable"
     : !sell || !buy ? "No supported pair"
     : quoteLoading ? "Requesting live quote…"
     : !quote ? "Enter an amount"
@@ -199,16 +211,27 @@ export function SwapWidget(){
 
   const prepareSwap = async () => {
     if (busy.current || formLocked || wallet.status !== "connected" || !wallet.correctNetwork ||
-      !registryReady || !quote || !wallet.address || !request || Date.now() >= quote.expiresAt) return;
+      !swapReady || !quote || !wallet.address || !request || Date.now() >= quote.expiresAt) return;
     busy.current = true;
     try {
       setStatus("preparing");
-      setMessage("Refreshing the quote and preparing an unsigned transaction…");
-      const prepared = await api.prepareSwap(request, wallet.address);
-      const expectedHash = reviewPreparedSwap(prepared, quote, request, wallet.address, contractRegistry.swap.contractId);
-      setStatus("simulating");
-      setMessage("Simulating the prepared swap on Stellar Testnet…");
-      await simulateTransactionXdr(prepared.transactionXdr);
+      setMessage(classicPair ? "Preparing the reviewed Stellar DEX path…" : "Refreshing the quote and preparing an unsigned transaction…");
+      let prepared: ReviewedSwap;
+      let expectedHash: Uint8Array;
+      if (classicPair && "path" in quote) {
+        const transaction = await prepareClassicSwap(quote, wallet.address);
+        prepared = { transactionXdr: transaction.transactionXdr, totalFee: transaction.totalFee, quote };
+        expectedHash = transaction.expectedHash;
+      } else if (!classicPair && "selectedRoute" in quote) {
+        const aggregated = await api.prepareSwap(request, wallet.address);
+        expectedHash = reviewPreparedSwap(aggregated, quote, request, wallet.address, contractRegistry.swap.contractId);
+        setStatus("simulating");
+        setMessage("Simulating the prepared swap on Stellar Testnet…");
+        await simulateTransactionXdr(aggregated.transactionXdr);
+        prepared = aggregated;
+      } else {
+        throw new Error("The route changed. Refresh the quote and try again.");
+      }
       setReview({ prepared, expectedHash, account: wallet.address });
       setNow(Date.now());
       setMessage("");
@@ -221,7 +244,7 @@ export function SwapWidget(){
   };
 
   const signSwap = async () => {
-    if (busy.current || status !== "review" || !review || !walletMatches || !registryReady) return;
+    if (busy.current || status !== "review" || !review || !walletMatches || !swapReady) return;
     if (Date.now() >= reviewExpiry(review.prepared)) {
       failBeforeSubmission(new Error("The prepared quote expired."));
       return;
@@ -273,6 +296,21 @@ export function SwapWidget(){
     setReview(undefined);
     setStatus("idle");
   };
+  const canPair = (a: Token, b: Token) => isClassicSwapPair(a.contract, b.contract) ||
+    (a.contract !== b.contract && assets.some(asset => asset.contract === a.contract) && assets.some(asset => asset.contract === b.contract));
+  const chooseAsset = (token: Token, side: "sell" | "buy") => {
+    clearQuote();
+    const other = side === "sell" ? buy : sell;
+    const counterpart = other && canPair(token, other) ? other : pickerAssets.find(asset => asset.contract === nativeXlm.contract && canPair(token, asset));
+    if (side === "sell") {
+      setSell(token);
+      setBuy(counterpart);
+    } else {
+      setBuy(token);
+      setSell(counterpart);
+    }
+  };
+
   const requote = () => {
     if (!request || pending) return;
     clearQuote();
@@ -290,15 +328,17 @@ export function SwapWidget(){
   const output = activeQuote && buy ? fromBaseUnits(activeQuote.amountOut, buy.decimals) : "";
   const swapContract = review?.prepared.aggregator;
   const routerContract = review?.prepared.contractIds?.router;
+  const dexRoute = quote && "path" in quote ? quote.path : undefined;
+  const ammQuote = quote && "selectedRoute" in quote ? quote : undefined;
   const factoryContract = review?.prepared.contractIds?.factory;
   return <div className="swap-layout"><Card className="swap-card"><div className="swap-card-head"><div><h2>Swap</h2><span>Stellar Testnet</span></div><button type="button" aria-label="Swap settings" aria-expanded={settings} disabled={formLocked} onClick={()=>setSettings(!settings)}><Settings2/></button></div>
     {settings&&<fieldset className="swap-settings" disabled={formLocked}><label>Slippage tolerance<div><button type="button" className={slippage===10?"active":""} aria-pressed={slippage === 10} onClick={() => { if (slippage !== 10) { clearQuote(); setSlippage(10); } }}>0.1%</button><button type="button" className={slippage===50?"active":""} aria-pressed={slippage === 50} onClick={() => { if (slippage !== 50) { clearQuote(); setSlippage(50); } }}>0.5%</button><button type="button" className={slippage===100?"active":""} aria-pressed={slippage === 100} onClick={() => { if (slippage !== 100) { clearQuote(); setSlippage(100); } }}>1.0%</button></div></label><div className="settings-note"><b>Quote lifetime</b><span>Set by the backend from current ledger state.</span></div></fieldset>}
-    <div className="swap-input"><div><span>You pay</span><small>Balance {balance}{sell?` ${sell.symbol}`:""}</small></div><div><input aria-label="Sell amount" disabled={formLocked} inputMode="decimal" placeholder="0.00" value={amount} onChange={event=>{const next=event.target.value;if(/^\d*(?:\.\d*)?$/.test(next)){clearQuote();setAmount(next)}}}/><TokenSelector assets={assets} excludedContract={buy?.contract} selected={sell} onSelect={token=>{clearQuote();setSell(token)}} label="Select asset to sell" disabled={formLocked}/></div></div>
+    <div className="swap-input"><div><span>You pay</span><small>Balance {balance}{sell?` ${sell.symbol}`:""}</small></div><div><input aria-label="Sell amount" disabled={formLocked} inputMode="decimal" placeholder="0.00" value={amount} onChange={event=>{const next=event.target.value;if(/^\d*(?:\.\d*)?$/.test(next)){clearQuote();setAmount(next)}}}/><TokenSelector assets={pickerAssets} excludedContract={buy?.contract} selected={sell} onSelect={token=>chooseAsset(token, "sell")} label="Select asset to sell" disabled={formLocked}/></div></div>
     <button type="button" className="direction-button" aria-label="Reverse swap assets" disabled={formLocked||!sell||!buy} onClick={()=>{if(sell&&buy){clearQuote();setSell(buy);setBuy(sell);setAmount("")}}}><ArrowDown/></button>
-    <div className="swap-input"><div><span>You receive</span><small>Estimated output</small></div><div><input aria-label="Estimated buy amount" placeholder={quoteLoading?"Quoting…":"0.00"} readOnly value={output}/><TokenSelector assets={assets} excludedContract={sell?.contract} selected={buy} onSelect={token=>{clearQuote();setBuy(token)}} label="Select asset to receive" disabled={formLocked}/></div></div>
+    <div className="swap-input"><div><span>You receive</span><small>Estimated output</small></div><div><input aria-label="Estimated buy amount" placeholder={quoteLoading?"Quoting…":"0.00"} readOnly value={output}/><TokenSelector assets={pickerAssets} excludedContract={sell?.contract} selected={buy} onSelect={token=>chooseAsset(token, "buy")} label="Select asset to receive" disabled={formLocked}/></div></div>
     {quote && sell && buy && !review && !hash && <div className="quote-summary">
       <div><span>Rate</span><b>1 {sell.symbol} = {quoteRate(quote.amountIn, sell.decimals, quote.amountOut, buy.decimals)} {buy.symbol}</b></div>
-      <div><span>Price impact</span><b className={quote.selectedRoute.priceImpactBps > 500 ? "impact-high" : undefined}>{(quote.selectedRoute.priceImpactBps / 100).toFixed(2)}%</b></div>
+      {ammQuote && <div><span>Price impact</span><b className={ammQuote.selectedRoute.priceImpactBps > 500 ? "impact-high" : undefined}>{(ammQuote.selectedRoute.priceImpactBps / 100).toFixed(2)}%</b></div>}
       <div><span>Minimum received</span><b>{fromBaseUnits(quote.minimumReceived, buy.decimals)} {buy.symbol}</b></div>
       <div><span>Quote expires</span><b>{new Date(quote.expiresAt).toLocaleTimeString()}</b></div>
     </div>}
@@ -308,14 +348,14 @@ export function SwapWidget(){
         <dl>
           <div><dt>You pay</dt><dd>{fromBaseUnits(review.prepared.quote.amountIn, sell.decimals)} {sell.symbol}</dd></div>
           <div><dt>Minimum received</dt><dd>{fromBaseUnits(review.prepared.quote.minimumReceived, buy.decimals)} {buy.symbol}</dd></div>
-          <div><dt>Estimated network fee</dt><dd>{fromBaseUnits(review.prepared.totalFee, 7, 7)} XLM</dd></div>
+          <div><dt>{classicPair ? "Network fee bid" : "Estimated network fee"}</dt><dd>{fromBaseUnits(review.prepared.totalFee, 7, 7)} XLM</dd></div>
           <div><dt>Quote expires</dt><dd><time dateTime={new Date(reviewClosesAt).toISOString()}>{new Date(reviewClosesAt).toLocaleTimeString()}</time>{reviewExpired ? " (expired)" : ` (in ${Math.ceil((reviewClosesAt - now) / 1000)}s)`}</dd></div>
         </dl>
         {reviewExpired && <p role="status">This quote expired. Refresh it before opening your wallet.</p>}
         {!walletMatches && <p role="status">Your wallet or network changed. Refresh the quote to continue.</p>}
         <div className="swap-review-actions">
           <Button type="button" variant="secondary" onClick={requote}>{reviewExpired || !walletMatches ? "Refresh quote" : "Cancel review"}</Button>
-          <Button type="button" disabled={reviewExpired || !walletMatches || !registryReady} onClick={signSwap}>Continue to {wallet.walletName ?? "wallet"}</Button>
+          <Button type="button" disabled={reviewExpired || !walletMatches || !swapReady} onClick={signSwap}>Continue to {wallet.walletName ?? "wallet"}</Button>
         </div>
       </section>
     )}
@@ -326,24 +366,29 @@ export function SwapWidget(){
       wallet.status !== "connected" ? (
         <div className="swap-wallet-action"><WalletButton /></div>
       ) : (
-        <Button className="execute-swap" disabled={formLocked || !wallet.correctNetwork || !registryReady || !canPrepare} onClick={prepareSwap}>{isWorking(status) && <LoaderCircle className="spin"/>}{action}</Button>
+        <Button className="execute-swap" disabled={formLocked || !wallet.correctNetwork || !swapReady || !canPrepare} onClick={prepareSwap}>{isWorking(status) && <LoaderCircle className="spin"/>}{action}</Button>
       )
     )}
-    {!formLocked && (readinessError || assetError) && <Button className="swap-retry" variant="secondary" onClick={retryConnection}>Retry connection</Button>}
+    {!formLocked && (!classicPair && (readinessError || assetError)) && <Button className="swap-retry" variant="secondary" onClick={retryConnection}>Retry connection</Button>}
     {!formLocked && request && (status === "error" || status === "failed" || quoteError) && <Button className="swap-retry" variant="secondary" onClick={requote}>Refresh quote</Button>}
     {status === "pending" && <Button className="swap-retry" variant="secondary" onClick={() => { setManualCheck(true); setStatus("confirming"); setMessage("Checking your submitted swap on Stellar Testnet…"); }}>Check swap status</Button>}
     {status === "success" && <Button className="swap-retry" variant="secondary" onClick={() => { clearQuote(); setAmount(""); }}>Start another swap</Button>}
-    {(message || (!hash && (registryBlocked || assetError || quoteError))) && (
-      <div className={`tx-message ${status === "failed" || (!hash && (registryBlocked || assetError || quoteError)) ? "error" : status}`}
-        role={status === "error" || status === "failed" || (!hash && (registryBlocked || assetError || quoteError)) ? "alert" : "status"}>
+    {(message || (!hash && (swapBlocked || swapAssetError || quoteError))) && (
+      <div className={`tx-message ${status === "failed" || (!hash && (swapBlocked || swapAssetError || quoteError)) ? "error" : status}`}
+        role={status === "error" || status === "failed" || (!hash && (swapBlocked || swapAssetError || quoteError)) ? "alert" : "status"}>
         {status === "success" ? <CheckCircle2/> : isWorking(status) ? <LoaderCircle className="spin"/> : status === "pending" ? <Info/> : <XCircle/>}
-        <span>{message || (registryBlocked ? `Write actions disabled: ${registryReason}` : assetError || quoteError)}
+        <span>{message || (swapBlocked ? `Write actions disabled: ${registryReason}` : swapAssetError || quoteError)}
           {hash && (status === "success" || status === "failed") && <Link href={swapReceiptPath(hash)}>View swap receipt</Link>}
           {hash && <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View on Stellar Expert <ExternalLink/></a>}
         </span>
       </div>
     )}
-  </Card><aside className="swap-side"><Card className="route-card"><div className="panel-head"><h2>Route preview</h2><Route/></div>{quote&&sell&&buy?<><div className="route-path"><span>{sell.symbol}</span>{quote.selectedRoute.pools.map((pool,index)=><div key={pool}><ChevronDown/><small>{quote.selectedRoute.protocol} · {shortId(pool)}</small><b>{index===quote.selectedRoute.pools.length-1?buy.symbol:"Hop"}</b></div>)}</div><p>Observed at ledger {quote.ledger.toLocaleString()}. Metadata labels are sourced on-chain but are not issuer endorsements.</p></>:<div className="empty-state"><Route/><b>No live route yet</b><p>Select two API-supported tokens and enter an amount to request a current route.</p></div>}</Card>
+  </Card><aside className="swap-side"><Card className="route-card"><div className="panel-head"><h2>Route preview</h2><Route/></div>{dexRoute && sell && buy ? <>
+    <div className="route-path"><span>{sell.symbol}</span>{[...dexRoute.map(asset => asset.isNative() ? "XLM" : asset.getCode()), buy.symbol].map((symbol, index) => <div key={index}><ChevronDown/><small>Stellar DEX</small><b>{symbol}</b></div>)}</div>
+    <p>The signed transaction enforces the minimum received and the quote deadline.</p>
+    </> : ammQuote && sell && buy ? <>
+    <div className="route-path"><span>{sell.symbol}</span>{ammQuote.selectedRoute.pools.map((pool,index)=><div key={pool}><ChevronDown/><small>{ammQuote.selectedRoute.protocol} · {shortId(pool)}</small><b>{index===ammQuote.selectedRoute.pools.length-1?buy.symbol:"Hop"}</b></div>)}</div><p>Observed at ledger {ammQuote.ledger.toLocaleString()}. Metadata labels are sourced on-chain but are not issuer endorsements.</p>
+    </> : <div className="empty-state"><Route/><b>No live route yet</b><p>Select two assets and enter an amount to request a current route.</p></div>}</Card>
     <Card className="contract-card"><div className="panel-head"><h2>Backend readiness</h2>{registryReady?<ShieldCheck/>:<ShieldAlert/>}</div>{readiness?<div className="contract-meta"><div><span>Network</span><b>{readiness.networkVerified?"Stellar Testnet verified":"Network unavailable"}</b></div><div><span>Deployment</span><b className={readiness.deployment.status==="verified"?"verified":"unverified"}>{readiness.deployment.status}</b></div><div><span>Liquidity</span><b>{readiness.liquidity.status}</b></div><div><span>Aggregator</span><b>{readiness.aggregator.status}</b></div><div><span>Observed ledger</span><b>{readiness.ledger?.toLocaleString()??"—"}</b></div><div><span>Prepared swap</span><b>{registryReady?"Available":"Blocked"}</b></div>{swapContract&&<div><span>Swap</span><b title={swapContract}>{shortId(swapContract)}</b></div>}{routerContract&&<div><span>Router</span><b title={routerContract}>{shortId(routerContract)}</b></div>}{factoryContract&&<div><span>Factory</span><b title={factoryContract}>{shortId(factoryContract)}</b></div>}</div>:<p className="contract-meta-empty">{readinessError||"Checking verified Testnet readiness…"}</p>}</Card>
-    <Card className="trade-note"><Info/><div><b>{registryBlocked?"Writes disabled":registryReady?"Simulation required":"Read-only quotes"}</b><p>{registryBlocked?registryReason:registryReady?"VELTRIXAE independently simulates prepared transactions before asking your wallet to sign.":"Quotes show estimated output. Swap preparation requires a verified, funded route."}</p></div></Card></aside></div>;
+    <Card className="trade-note"><Info/><div><b>{classicPair?"Stellar DEX":registryBlocked?"Writes disabled":registryReady?"Simulation required":"Read-only quotes"}</b><p>{classicPair?"Your wallet signs a path payment to your own account with the reviewed minimum received. A receiving trustline is required for issued assets.":registryBlocked?registryReason:registryReady?"VELTRIXAE independently simulates prepared transactions before asking your wallet to sign.":"Quotes show estimated output. Swap preparation requires a verified, funded route."}</p></div></Card></aside></div>;
 }
