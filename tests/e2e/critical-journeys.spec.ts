@@ -209,17 +209,20 @@ test("asset dropdown selects a supported asset once and closes", async ({ page }
   await expect(trigger).toContainText(SUPPORTED_ASSET.symbol);
 });
 
-test("unsupported discovered assets stay disabled and cannot be selected", async ({ page }) => {
+test("unsupported catalog assets are hidden and known Testnet assets stay disabled", async ({ page }) => {
   const trigger = await openSwap(page);
   await trigger.click();
   const dialog = page.getByRole("dialog").first();
   await expect(dialog).toBeVisible();
-  // Discovered assets are labelled by code and shortened issuer.
-  const unsupported = dialog.getByRole("button", { name: new RegExp(UNSUPPORTED_ASSET.issuer.slice(-5)) });
-  await expect(unsupported).toBeDisabled();
-  await unsupported.click({ force: true });
+  const preview = dialog.getByRole("button", { name: /Aquarius/ });
+  await expect(preview).toBeDisabled();
+  await preview.click({ force: true });
   await expect(dialog).toBeVisible();
-  await expect(trigger).not.toContainText(UNSUPPORTED_ASSET.issuer);
+  await expect(trigger).not.toContainText("AQUA");
+
+  const search = dialog.getByRole("textbox", { name: "Search tokens" });
+  await search.fill(UNSUPPORTED_ASSET.issuer.slice(-5));
+  await expect(dialog.getByText("No matching assets.")).toBeVisible();
 });
 
 for (const viewport of [
