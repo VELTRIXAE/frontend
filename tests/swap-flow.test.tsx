@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SwapWidget } from "@/components/swap/swap-widget";
 import { api } from "@/lib/api/client";
+import { nativeXlm } from "@/lib/config";
 import type { PreparedSwap, Readiness, Token, TransactionStatus } from "@/lib/api/schemas";
 import { reconcileTransaction, simulateTransactionXdr, SubmissionError, submitSignedTransactionXdr } from "@/lib/stellar/simulation";
 import { reviewPreparedSwap } from "@/lib/stellar/verified-swap";
@@ -76,6 +77,19 @@ beforeEach(() => {
 });
 
 afterEach(() => { cleanup(); sessionStorage.clear(); });
+
+it("labels the native Stellar contract as XLM without renaming an issued token", async () => {
+  vi.mocked(api.tokens).mockResolvedValue({ tokens: [
+    { ...tokens[0], contract: nativeXlm.contract, symbol: "native", name: "native", asset: { code: "XLM" } },
+    { ...tokens[1], symbol: "native", name: "Issued test token" },
+  ] });
+  const { container } = render(<SwapWidget />);
+  await waitFor(() => {
+    const pickers = container.querySelectorAll(".swap-input .token-select");
+    expect(pickers[0]).toHaveTextContent("XLM");
+    expect(pickers[1]).toHaveTextContent("native");
+  });
+});
 
 it("shows the prepared fee, minimum and expiry before opening Freighter", async () => {
   vi.mocked(api.transaction).mockResolvedValue(receipt("SUCCESS"));
