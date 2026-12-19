@@ -209,17 +209,20 @@ test("asset dropdown selects a supported asset once and closes", async ({ page }
   await expect(trigger).toContainText(SUPPORTED_ASSET.symbol);
 });
 
-test("unsupported catalog assets are hidden and known Testnet assets stay disabled", async ({ page }) => {
+test("known Testnet assets can be selected while arbitrary issuers stay hidden", async ({ page }) => {
   const trigger = await openSwap(page);
   await trigger.click();
   const dialog = page.getByRole("dialog").first();
   await expect(dialog).toBeVisible();
-  const preview = dialog.getByRole("button", { name: /Aquarius/ });
-  await expect(preview).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: /Aquarius/ })).toBeEnabled();
 
   const search = dialog.getByRole("textbox", { name: "Search tokens" });
   await search.fill(UNSUPPORTED_ASSET.issuer.slice(-5));
   await expect(dialog.getByText("No matching assets.")).toBeVisible();
+  await search.clear();
+  await dialog.getByRole("button", { name: /Aquarius/ }).click();
+  await expect(trigger).toContainText("AQUA");
+  await expect(page.locator(".swap-input .token-select").last()).toContainText("USDC");
 });
 
 for (const viewport of [
