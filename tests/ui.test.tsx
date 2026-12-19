@@ -1,27 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/ui/button";
 import { TokenSelector } from "@/components/swap/token-selector";
 import type { Token } from "@/lib/api/schemas";
-import * as horizon from "@/lib/stellar/horizon";
-import type { HorizonAssetRecord, HorizonResult } from "@/lib/stellar/horizon";
-
-vi.mock("@/lib/stellar/horizon", () => ({
-  searchHorizonAssets: vi.fn(),
-}));
-
-const searchHorizonAssets = vi.mocked(horizon.searchHorizonAssets);
-
-const discovery = (records: HorizonAssetRecord[]): HorizonResult<HorizonAssetRecord[]> => ({
-  available: true,
-  data: records,
-  indexedAt: "2026-01-01T00:00:00.000Z",
-  latestLedger: 123,
-});
-
 const supportedAsset: Token = {
-  contract: "C_TOKEN",
+  contract: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   symbol: "XLM",
   name: "Stellar Lumens",
   decimals: 7,
@@ -45,22 +29,6 @@ const duplicateIssuerB: Token = {
   verification: "onchain-metadata-only",
   asset: { code: "USDC", issuer: "GISSUERBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" },
 };
-
-// A Horizon-discovered asset with no aggregator route.
-const unsupportedRecord: HorizonAssetRecord = {
-  asset_type: "credit_alphanum4",
-  asset_code: "TST",
-  asset_issuer: "GTESTNETONLYISSUER0000000000000000000000000000000000000",
-};
-
-beforeEach(() => {
-  searchHorizonAssets.mockReset();
-  searchHorizonAssets.mockResolvedValue(discovery([]));
-});
-
-afterEach(() => {
-  vi.clearAllMocks();
-});
 
 describe("accessible UI", () => {
   it("keeps disabled transaction actions unavailable", () => {
@@ -164,7 +132,7 @@ describe("token selector interactions", () => {
     await user.click(trigger);
     await user.click(within(getDialog()!).getByRole("button", { name: /Stellar Lumens/i }));
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ contract: "C_TOKEN" }));
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ contract: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC" }));
     await waitFor(() => expect(getDialog()).not.toBeInTheDocument());
   });
 
@@ -182,24 +150,32 @@ describe("token selector interactions", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("keeps discovered unsupported assets disabled and never invokes onSelect", async () => {
+  it("shows known Testnet assets during an outage and keeps them unavailable for trading", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
-    searchHorizonAssets.mockResolvedValue(discovery([unsupportedRecord]));
-
-    render(<TokenSelector assets={[supportedAsset]} onSelect={onSelect} label="Select token" />);
+    render(<TokenSelector assets={[]} onSelect={onSelect} label="Select token" />);
 
     await user.click(getTrigger());
-    const dialog = getDialog()!;
-
-    const unsupportedOption = await within(dialog).findByRole("button", { name: /TST/ });
-    expect(unsupportedOption).toBeDisabled();
-    expect(unsupportedOption).toHaveAttribute("aria-disabled", "true");
-    expect(within(dialog).getByText(/swap unavailable/i)).toBeInTheDocument();
-
-    await user.click(unsupportedOption);
+    const dialog = within(getDialog()!);
+    expect(dialog.getByText(/Testnet assets · swap unavailable/i)).toBeInTheDocument();
+    for (const name of [/Stellar Lumens/, /USD Coin/, /Aquarius/, /VELTRIXAE test token/]) {
+      const option = dialog.getByRole("button", { name });
+      expect(option).toBeDisabled();
+      await user.click(option);
+    }
     expect(onSelect).not.toHaveBeenCalled();
-    expect(getDialog()).toBeInTheDocument();
+
+    await user.type(getSearch(), "ZZZZ");
+    expect(dialog.getByText("No matching assets.")).toBeInTheDocument();
+    expect(dialog.queryByRole("button", { name: /Aquarius/ })).not.toBeInTheDocument();
+  });
+
+  it("omits the opposite asset from both the live list and the Testnet preview", async () => {
+    render(<TokenSelector assets={[supportedAsset]} excludedContract={supportedAsset.contract}
+      onSelect={vi.fn()} label="Select token" />);
+    await userEvent.click(getTrigger());
+    expect(within(getDialog()!).queryByRole("button", { name: /Stellar Lumens/ })).not.toBeInTheDocument();
+    expect(within(getDialog()!).getByRole("button", { name: /USD Coin/ })).toBeDisabled();
   });
 
   it("filters assets by search and distinguishes duplicate symbols by issuer", async () => {
@@ -235,25 +211,4 @@ describe("token selector interactions", () => {
     expect(await screen.findByText(/no matching assets/i)).toBeInTheDocument();
   });
 
-  it("shows an empty state when discovery returns no assets", async () => {
-    const user = userEvent.setup();
-    render(<TokenSelector assets={[]} onSelect={vi.fn()} label="Select token" />);
-
-    await user.click(getTrigger());
-    expect(await screen.findByText(/no matching assets/i)).toBeInTheDocument();
-  });
-
-  it("shows an unavailable state when discovery fails", async () => {
-    const user = userEvent.setup();
-    searchHorizonAssets.mockResolvedValue({
-      available: false,
-      reason: "upstream-error",
-      message: "horizon unavailable",
-    });
-
-    render(<TokenSelector assets={[]} onSelect={vi.fn()} label="Select token" />);
-
-    await user.click(getTrigger());
-    expect(await screen.findByText(/asset discovery is unavailable/i)).toBeInTheDocument();
-  });
 });
