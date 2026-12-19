@@ -42,7 +42,7 @@ describe("same-origin aggregator proxy", () => {
       const hosted = new NextRequest(`https://${hostname}/api/aggregator/readiness`);
       await GET(hosted, context("readiness"));
       expect(String(vi.mocked(fetch).mock.calls[0][0])).toBe(
-        "https://veltrixae-api-production.up.railway.app/api/v1/readiness",
+        "https://veltrixae-testnet-api.onrender.com/api/v1/readiness",
       );
     },
   );

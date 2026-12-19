@@ -109,7 +109,7 @@ Open <http://localhost:3000>. To run the frontend and backend together, set `VEL
 | --- | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Canonical frontend URL |
 | `VELTRIXAE_API_URL` | For hosted backend data | Server-side backend origin; the same-origin `/api/aggregator/*` proxy forwards to `/api/v1/*`. Development defaults to `http://127.0.0.1:3100` |
-| `NEXORA_TESTNET_API_URL` | Optional for the official Vercel project | Overrides its default Nexora Railway Testnet backend |
+| `VELTRIXAE_HOSTED_TESTNET_API_URL` | Optional for the official Vercel project | Overrides the default Render Testnet backend |
 | `NEXT_PUBLIC_VELTRIXAE_API_URL` | Compatibility fallback | Older backend-origin setting; prefer the server-side variable |
 | `NEXT_PUBLIC_STELLAR_RPC_URL` | Optional | Defaults to Stellar Testnet RPC |
 | `NEXT_PUBLIC_STELLAR_HORIZON_URL` | Optional | Defaults to Testnet Horizon |
@@ -143,7 +143,7 @@ Wallet and backend tests are mocked unless explicitly documented as live. Playwr
 
 ## Deployment
 
-For Vercel, import the repository, use Node.js 22 and the pinned pnpm version, set `VELTRIXAE_API_URL` to the reachable HTTPS backend origin and `NEXT_PUBLIC_APP_URL` to the frontend URL, and deploy. The official VELTRIXAE Vercel project uses the Nexora Railway Testnet service by default. Browser API requests use the same-origin proxy, so the backend port need not be publicly forwarded when both processes run in the same Codespace.
+For Vercel, import the repository, use Node.js 22 and the pinned pnpm version, set `VELTRIXAE_API_URL` to the reachable HTTPS backend origin and `NEXT_PUBLIC_APP_URL` to the frontend URL, and deploy. The official VELTRIXAE Vercel project uses the Render Testnet service by default. Browser API requests use the same-origin proxy, so the backend port need not be publicly forwarded when both processes run in the same Codespace.
 
 Mainnet trading remains disabled. The separate Mainnet profile serves read-only diagnostics and cannot load the Testnet trading configuration. See the [Mainnet preparation guide](docs/MAINNET_PREPARATION.md). Executable Testnet trading must be demonstrated through backend readiness, verified contract identifiers, wallet review, independent simulation, direct RPC submission and finality. Mock wallet tests are not live integration evidence. Liquidity management and additional wallet integrations must remain labeled unavailable or unverified until their respective flows have evidence.
 
