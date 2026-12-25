@@ -69,6 +69,12 @@ fieldset.swap-settings { min-width: 0; margin: 0 0 16px; padding: 18px; display:
 .swap-review dt, .swap-review p { color: var(--muted); }
 .swap-review dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .swap-review-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.impact-warning { display: flex; gap: 14px; margin-top: 16px; padding: 18px; border: 2px solid var(--error); border-radius: var(--radius-md); background: #fdeeec; }
+.impact-warning > svg { flex: none; width: 24px; height: 24px; color: var(--error); }
+.impact-warning > div { flex: 1; min-width: 0; }
+.impact-warning p { margin: 6px 0 14px; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+.impact-warning label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 650; cursor: pointer; }
+.impact-warning input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--violet); }
 .quote-expired { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-sm); color: var(--warning); background: #fcefd9; }
 .quote-expired > span { flex: 1; min-width: 180px; }
 .tx-message { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 16px; border-radius: var(--radius-sm); background: var(--violet-soft); line-height: 1.5; overflow-wrap: anywhere; }
