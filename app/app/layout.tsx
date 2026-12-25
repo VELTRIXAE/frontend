@@ -6,7 +6,6 @@ import { WalletProvider } from "@/components/wallet/wallet-provider";
 import { stellarNetwork } from "@/lib/network-profile";
 import "./app.css";
 import "./app-data.css";
-import "./workspace.css";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   if (stellarNetwork(process.env.NEXT_PUBLIC_STELLAR_NETWORK) === "mainnet") return <MainnetWorkspace />;
