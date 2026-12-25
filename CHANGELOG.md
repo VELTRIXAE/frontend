@@ -18,6 +18,10 @@ All notable changes are documented here. The project follows Keep a Changelog co
 
 ### Fixed
 
+- Raised the contract renewal fee limit to 100 test XLM. The old limit of 20 stopped the second approval, because about 115 days of storage costs roughly 50.
+- Kept the result of waking the contracts on screen in Swap while readiness reloads.
+- Swap now offers to add a missing token to the connected wallet instead of failing in simulation.
+
 - Raised `axios` to 1.23.0 to resolve GHSA-6746-99mh-37fc and GHSA-26pv-57r2-4g6r.
 - Repaired the duplicate `pnpm-lock.yaml` keys that came back with #128, and grouped npm updates into one pull request to prevent it.
 - Repaired `pnpm-lock.yaml` entries left duplicated by conflicting dependency merges, which broke frozen installs in CI.
