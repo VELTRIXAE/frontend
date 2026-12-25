@@ -1,0 +1,34 @@
+name: Contributor task
+description: A scoped task that someone new to the project can pick up. For maintainers.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or wrong today, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Results a reviewer can check. Include the test and the commands that must pass.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: Where to start
+      description: Link the files, functions and existing tests to look at.
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Expected size
+      options: [Small fix, Standard feature or bug fix, Complex feature or refactor]
+    validations:
+      required: true
