@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ContractWake } from "@/components/app/contract-wake";
 import { Card } from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api/client";
 import type { Readiness } from "@/lib/api/schemas";
@@ -62,6 +63,7 @@ export default function SettingsPage() {
     ["Liquidity", liquidityLabels[data.liquidity.status]],
     ["Registered pools", data.liquidity.pools?.toLocaleString() ?? "Unknown"],
     ["Funded pools", data.liquidity.fundedPools?.toLocaleString() ?? "Unknown"],
+    ["Contract storage", data.archivedContracts?.length ? "Asleep" : data.verifiedContracts ? "Awake" : "Unknown"],
     ["Quotes", data.quotesAvailable ? "Available" : "Unavailable"],
     ["Swap preparation", data.swapPreparationAvailable ? "Available" : "Unavailable"],
     ["Observed ledger", data.ledger?.toLocaleString() ?? "Unknown"],
@@ -126,6 +128,7 @@ export default function SettingsPage() {
                 </dl>
               </details>
             )}
+            <ContractWake readiness={data} onChange={() => setAttempt((count) => count + 1)} />
             {data.blockers.length > 0 && (
               <>
                 <h3>Current blockers</h3>
