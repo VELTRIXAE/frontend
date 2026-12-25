@@ -18,6 +18,7 @@ All notable changes are documented here. The project follows Keep a Changelog co
 
 ### Fixed
 
+- Swaps that move the pool price by more than 5% now show a warning and need a ticked confirmation, and are stopped if the rate gets worse while the swap is prepared.
 - Raised the contract renewal fee limit to 100 test XLM. The old limit of 20 stopped the second approval, because about 115 days of storage costs roughly 50.
 - Kept the result of waking the contracts on screen in Swap while readiness reloads.
 - Swap now offers to add a missing token to the connected wallet instead of failing in simulation.
