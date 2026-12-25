@@ -1,18 +1,94 @@
-import { ArrowUpRight, Blocks, ChartNoAxesCombined, LockKeyhole, Network, Route, ShieldCheck, WalletCards, Zap } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import Link from "next/link";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { Guilloche } from "@/components/ui/guilloche";
+import { exampleReceipt as receipt } from "@/lib/example-receipt";
+import { exampleSwapReceiptPath } from "@/lib/swap-receipt-links";
+
+const steps = [
+  {
+    title: "Connect",
+    copy: "Connect Freighter and confirm you are on Stellar Testnet. Your keys never leave the wallet.",
+    lines: [["Network", "Stellar Testnet"], ["Wallet", "Freighter"]],
+  },
+  {
+    title: "Review",
+    copy: "Choose two tokens and read the whole trade before you agree to it: what you pay, the least you accept, and when the offer ends.",
+    lines: [["You pay", `${receipt.input} ${receipt.inputCode}`], ["Minimum received", `${receipt.minimumOut} ${receipt.outputCode}`], ["Signed deadline", receipt.deadline]],
+  },
+  {
+    title: "Authorize",
+    copy: "Contract swaps are simulated before your wallet opens. You approve there, and nowhere else.",
+    lines: [["Network fee limit", `${receipt.feeLimit} XLM`], ["Signature", "In your wallet"]],
+  },
+  {
+    title: "Keep the receipt",
+    copy: "Send the link to anyone. They can compare what you signed with what settled, with no wallet and no account.",
+    lines: [["You received", `${receipt.settledOut} ${receipt.outputCode}`], ["Network fee charged", `${receipt.feeCharged} XLM`], ["Ledger", receipt.ledger], ["Transaction hash", receipt.hash]],
+  },
+];
+
+export function HowItWorks() {
+  return <section className="steps-section" id="how-it-works" aria-labelledby="steps-title">
+    <div className="container">
+      <h2 id="steps-title">One swap, printed line by line.</h2>
+      <ol className="steps">
+        {steps.map(({ title, copy, lines }) => <li className="step" key={title}>
+          <div className="step-copy"><h3>{title}</h3><p>{copy}</p></div>
+          <dl className="step-paper">{lines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </li>)}
+      </ol>
+      <p className="steps-source">Values from <Link href={exampleSwapReceiptPath}>a confirmed Testnet swap</Link>.</p>
+    </div>
+  </section>;
+}
 
 const features = [
-  { icon: Route, title: "Route-aware swaps", copy: "Request real testnet quotes from configured liquidity sources and review the route before signing." },
-  { icon: Blocks, title: "Pool discovery", copy: "Explore factory-verified pools and inspect current on-chain reserve snapshots." },
-  { icon: ChartNoAxesCombined, title: "Portfolio clarity", copy: "Bring balances, positions, history, and available market context into a focused workspace." },
+  { href: "/app/swap", title: "Swap", copy: "Live Testnet quotes, the route behind each one, and a limit you set." },
+  { href: "/app/pools", title: "Pools", copy: "Reserves and fees read from factory-verified pools." },
+  { href: "/app/portfolio", title: "Portfolio", copy: "Balances straight from Stellar. Assets without a price are left out of the total, never guessed." },
+  { href: "/app/transactions", title: "Receipts", copy: "Look up any supported swap by its transaction hash." },
 ];
-export function Features() { return <section className="section" id="features"><div className="container"><div className="section-heading"><span className="eyebrow">One trading surface</span><h2>Built for clear decisions.</h2><p>VELTRIXAE keeps market discovery, execution context, and portfolio management connected—without hiding important transaction details.</p></div><div className="grid-3">{features.map(({icon: Icon, title, copy}) => <Card className="feature-card" key={title}><div className="icon-box"><Icon/></div><h3>{title}</h3><p>{copy}</p><a href="/app">Open workspace <ArrowUpRight size={15}/></a></Card>)}</div></div></section>; }
 
-export function NetworkSection() { return <section className="section network-section"><div className="container network-panel glass"><div><span className="eyebrow">Stellar-native</span><h2>Fast rails. Transparent intent.</h2><p>VELTRIXAE defaults to Stellar Testnet. The interface detects wallet network mismatches, previews routes, and requires simulation before a transaction can be signed.</p><div className="network-badges"><span><Network/> Testnet</span><span><Zap/> Fast finality</span><span><WalletCards/> Wallet signed</span></div></div><div className="stellar-map" aria-hidden="true"><div className="planet"><span>V</span></div>{[0,1,2,3].map(i => <i key={i} style={{"--i": i} as React.CSSProperties}/>)}</div></div></section>; }
+export function Features() {
+  return <section className="features" id="features" aria-labelledby="features-title">
+    <div className="container">
+      <h2 id="features-title">What you can do today</h2>
+      <ul>{features.map(({ href, title, copy }) => <li key={href}>
+        <Link href={href}><b>{title}</b><span>{copy}</span><ArrowUpRight aria-hidden="true" /></Link>
+      </li>)}</ul>
+    </div>
+  </section>;
+}
 
-export function Security() { return <section className="section" id="security"><div className="container security-grid"><div className="section-heading"><span className="eyebrow">Transaction confidence</span><h2>Know what you sign.</h2><p>Your wallet remains the signing boundary. VELTRIXAE never asks for a private key or recovery phrase, and transaction controls stay visible.</p></div><div className="security-list"><div><ShieldCheck/><span><b>Simulation first</b><small>Transactions must pass configured testnet simulation before signing.</small></span></div><div><LockKeyhole/><span><b>Non-custodial by design</b><small>Wallet secrets stay inside your compatible Stellar wallet.</small></span></div><div><Route/><span><b>Route transparency</b><small>Review minimum received, price impact, slippage, and route details.</small></span></div></div></div></section>; }
+const guarantees = [
+  { title: "Never asks for your keys", copy: "No private key, no recovery phrase. Signing happens inside your Stellar wallet." },
+  { title: "Never holds your funds", copy: "VELTRIXAE is an interface. Your assets stay in your own account until you sign." },
+  { title: "Never invents a price", copy: "When the quote service is down, you see that it is down. No number is made up to fill the gap." },
+];
 
-export function HowItWorks() { const steps = [["01", "Connect", "Connect Freighter and confirm you are on Stellar Testnet."], ["02", "Review", "Choose supported tokens, request a live quote, and inspect every route detail."], ["03", "Authorize", "When a route is executable, simulate it and approve signing inside your wallet."]]; return <section className="section steps-section" id="how-it-works"><div className="container"><div className="section-heading"><span className="eyebrow">How it works</span><h2>From intent to execution.</h2></div><div className="steps">{steps.map(([n,t,c]) => <div className="step" key={n}><span>{n}</span><h3>{t}</h3><p>{c}</p></div>)}</div></div></section>; }
+export function Security() {
+  return <section className="security" id="security" aria-labelledby="security-title">
+    <Guilloche className="security-rosette" opacity={0.42} />
+    <div className="container">
+      <h2 id="security-title">Three things VELTRIXAE never does.</h2>
+      <ul>{guarantees.map(({ title, copy }) => <li key={title}><h3>{title}</h3><p>{copy}</p></li>)}</ul>
+    </div>
+  </section>;
+}
 
-const faq = [["Is VELTRIXAE live on Mainnet?", "No. Testnet is the default and Mainnet stays disabled unless it is explicitly enabled with verified production configuration."], ["Does VELTRIXAE hold my funds?", "No. VELTRIXAE is designed as a non-custodial interface. Compatible wallets handle keys and transaction authorization."], ["Where do quotes come from?", "The swap app requests quotes from the configured VELTRIXAE aggregator API. If that API is unavailable, no result is fabricated."], ["Which wallets are supported?", "Freighter is directly supported. The wallet layer is structured so additional Stellar-compatible providers can be added safely."]];
-export function FAQ() { return <section className="section" id="faq"><div className="container faq-layout"><div className="section-heading"><span className="eyebrow">Questions, answered</span><h2>Trade with context.</h2><p>Important details about network choice, custody, and quote integrity.</p></div><div className="faq-list">{faq.map(([q,a]) => <details key={q}><summary>{q}<span>+</span></summary><p>{a}</p></details>)}</div></div></section>; }
+const faq = [
+  ["Is VELTRIXAE live on Mainnet?", "No. Testnet is the default and Mainnet stays disabled unless it is explicitly enabled with verified production configuration."],
+  ["Does VELTRIXAE hold my funds?", "No. VELTRIXAE is a non-custodial interface. Your wallet handles keys and transaction authorization."],
+  ["Where do quotes come from?", "From Stellar DEX paths and the VELTRIXAE aggregator API, depending on the pair. If a source is unavailable, no result is fabricated."],
+  ["Which wallets are supported?", "Freighter is directly supported. More Stellar wallets can be added later."],
+  ["What happens if a swap misses my minimum?", "It fails and nothing is swapped. Stellar still charges the small network fee."],
+];
+
+export function FAQ() {
+  return <section className="faq" id="faq" aria-labelledby="faq-title">
+    <div className="container faq-layout">
+      <h2 id="faq-title">Questions people ask first</h2>
+      <div className="faq-list">{faq.map(([question, answer]) => <details key={question}><summary>{question}<Plus aria-hidden="true" /></summary><p>{answer}</p></details>)}</div>
+    </div>
+  </section>;
+}
