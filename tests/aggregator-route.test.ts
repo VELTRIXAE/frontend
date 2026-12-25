@@ -190,4 +190,15 @@ describe("aggregator proxy route", () => {
       await expect(errorCode(response)).resolves.toBe("API_UNAVAILABLE");
     },
   );
+
+  it("forwards market history and positions but no other analytics path", async () => {
+    const mock = fetchMock().mockImplementation(async () => jsonResponse({}));
+    const account = "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ";
+
+    expect((await call(["analytics"], { search: "?window=30d" })).status).toBe(200);
+    expect(String(mock.mock.calls[0][0])).toBe(`${ORIGIN}/api/v1/analytics?window=30d`);
+    expect((await call(["analytics", "overview"])).status).toBe(200);
+    expect((await call(["positions", account])).status).toBe(200);
+    for (const path of [["analytics", "raw"], ["positions"], ["positions", "bad"]]) expect((await call(path)).status).toBe(404);
+  });
 });

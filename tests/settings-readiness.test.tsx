@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import SettingsPage from "@/app/app/settings/page";
 import { api, ApiError } from "@/lib/api/client";
+import { WalletProvider } from "@/components/wallet/wallet-provider";
 import { readinessSchema, type Readiness } from "@/lib/api/schemas";
 
 vi.mock("@/lib/api/client", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/api/client")>(),
-  api: { readiness: vi.fn() },
+  api: { readiness: vi.fn(), pools: vi.fn().mockRejectedValue(new Error("not used")) },
 }));
 
 const emptyFactory: Readiness = {
@@ -37,7 +38,7 @@ test("retries an unavailable API and distinguishes zero registered pools from un
       blockers: ["AGGREGATOR_NOT_DEPLOYED"],
     });
 
-  render(<SettingsPage />);
+  render(<WalletProvider><SettingsPage /></WalletProvider>);
   expect(await screen.findByText("check-1")).toBeVisible();
   expect(screen.queryByText("Registered pools")).not.toBeInTheDocument();
 
@@ -47,7 +48,8 @@ test("retries an unavailable API and distinguishes zero registered pools from un
   expect(screen.getAllByRole("definition", { name: "" }).filter((field) => field.textContent === "0")).toHaveLength(2);
 
   await user.click(screen.getByRole("button", { name: "Refresh status" }));
-  expect(await screen.findAllByText("Unknown")).toHaveLength(3);
+  // Contract storage is unknown too, because this response carries no verified contracts.
+  expect(await screen.findAllByText("Unknown")).toHaveLength(4);
   expect(screen.queryByText("The factory has no registered pools.")).not.toBeInTheDocument();
   expect(readiness).toHaveBeenCalledTimes(3);
   expect(screen.queryByText("Verified contract artifacts")).not.toBeInTheDocument();
@@ -63,7 +65,7 @@ test("shows verified Testnet WASM evidence and groups a shared AMM contract", as
     verifiedContracts: { factory: amm, router: amm, aggregator },
   }));
 
-  render(<SettingsPage />);
+  render(<WalletProvider><SettingsPage /></WalletProvider>);
   await userEvent.click(await screen.findByText("Verified contract artifacts"));
   expect(screen.getByRole("link", { name: "View AMM factory and router on Stellar Expert" }))
     .toHaveAttribute("href", `https://stellar.expert/explorer/testnet/contract/${amm.id}`);
