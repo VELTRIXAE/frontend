@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/martian-mono/wdth.css";
 import "./globals.css";
 import { stellarNetwork } from "@/lib/network-profile";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
   applicationName: "VELTRIXAE",
   appleWebApp: { capable: true, title: "VELTRIXAE", statusBarStyle: "black-translucent" },
 };
-export const viewport: Viewport = { themeColor: "#101d16", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#1c1063", colorScheme: "light" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en"><body><TelemetryProvider>{isTestnet ? <PwaProvider>{children}</PwaProvider> : children}</TelemetryProvider></body></html>; }
