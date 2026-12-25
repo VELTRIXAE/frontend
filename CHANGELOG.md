@@ -6,6 +6,7 @@ All notable changes are documented here. The project follows Keep a Changelog co
 
 ### Changed
 
+- Redesigned the landing page and app around the swap receipt: a WebGL receipt that prints in the hero, an interactive signed-minimum demo, banknote-style engraving, and one shared palette. All example figures come from a confirmed Testnet swap.
 - Aligned the frontend with the published `/api/v1` backend contract.
 - Added exact integer base-unit conversion and abortable, stale-safe quotes.
 - Made pools, markets, portfolio, and analytics truthful about their verified data sources and unavailable data.
@@ -14,6 +15,8 @@ All notable changes are documented here. The project follows Keep a Changelog co
 
 ### Fixed
 
+- Raised `axios` to 1.23.0 to resolve GHSA-6746-99mh-37fc and GHSA-26pv-57r2-4g6r.
+- Repaired the duplicate `pnpm-lock.yaml` keys that came back with #128, and grouped npm updates into one pull request to prevent it.
 - Repaired `pnpm-lock.yaml` entries left duplicated by conflicting dependency merges, which broke frozen installs in CI.
 - Raised the `minimatch` override to 11.0.10 to resolve GHSA-cf2h-pxjq-68xw and GHSA-c859-jr93-m5j4 in development tooling.
 - Kept the asset dropdown inside the viewport by opening it upward when space below the trigger is short.
