@@ -6,10 +6,8 @@ export default function AnalyticsPage() {
       <div className="page-title">
         <h1>Analytics</h1>
         <p>
-          Indexed trading, liquidity, transaction, and token metrics. Each chart
-          shows its aggregation window and data freshness, and missing or
-          partially indexed data is called out explicitly rather than shown as
-          zero.
+          Volume, trades and prices on Stellar Testnet, for the VELTRIXAE pool and the
+          Stellar DEX markets you can swap on.
         </p>
       </div>
       <section aria-labelledby="analytics-workspace-heading">
