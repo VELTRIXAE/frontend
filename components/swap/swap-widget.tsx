@@ -17,6 +17,7 @@ import { WalletButton } from "@/components/wallet/wallet-button";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ContractWake } from "@/components/app/contract-wake";
 import { TokenSelector } from "./token-selector";
 
 type Status = "idle" | "preparing" | "simulating" | "review" | "signing" | "submitting" | "confirming" | "pending" | "success" | "failed" | "error";
@@ -186,7 +187,8 @@ export function SwapWidget(){
   const swapReady = classicPair || registryReady;
   const swapBlocked = !classicPair && registryBlocked;
   const swapAssetError = classicPair ? "" : assetError;
-  const registryReason=readinessError?readinessError:readiness?.deployment.code==="RESTORATION_REQUIRED"?"The Testnet AMM state needs restoration before writes can be verified.":readiness?.deployment.status==="not-configured"?"No replacement AMM is configured on Stellar Testnet.":readiness?.deployment.status==="failed"?"The Testnet AMM could not be verified.":readiness?.aggregator.status==="not-deployed"?"There is no deployed aggregator yet on Stellar Testnet.":readiness?.liquidity.status==="empty"?"The verified Testnet AMM has no pools yet.":readiness?.liquidity.status==="unfunded"?"The verified Testnet AMM has no funded pools yet.":readiness?.blockers.length?`Backend gate: ${readiness.blockers.join(", ")}.`:!localRegistryReady?"The frontend has no verified Testnet contracts configured.":"";
+  const contractsAsleep=Boolean(readiness?.archivedContracts?.length);
+  const registryReason=readinessError?readinessError:contractsAsleep?"The Testnet swap contracts are asleep. Wake them to swap this pair.":readiness?.deployment.code==="RESTORATION_REQUIRED"?"The Testnet AMM state needs restoration before writes can be verified.":readiness?.deployment.status==="not-configured"?"No replacement AMM is configured on Stellar Testnet.":readiness?.deployment.status==="failed"?"The Testnet AMM could not be verified.":readiness?.aggregator.status==="not-deployed"?"There is no deployed aggregator yet on Stellar Testnet.":readiness?.liquidity.status==="empty"?"The verified Testnet AMM has no pools yet.":readiness?.liquidity.status==="unfunded"?"The verified Testnet AMM has no funded pools yet.":readiness?.blockers.length?`Backend gate: ${readiness.blockers.join(", ")}.`:!localRegistryReady?"The frontend has no verified Testnet contracts configured.":"";
   const action = !wallet.correctNetwork ? "Switch wallet to Testnet"
     : swapBlocked ? "Contracts unverified — writes disabled"
     : swapAssetError ? "Aggregator unavailable"
@@ -365,10 +367,11 @@ export function SwapWidget(){
     {status !== "review" && !hash && status !== "error" && (
       wallet.status !== "connected" ? (
         <div className="swap-wallet-action"><WalletButton /></div>
-      ) : (
+      ) : !classicPair && contractsAsleep ? null : (
         <Button className="execute-swap" disabled={formLocked || !wallet.correctNetwork || !swapReady || !canPrepare} onClick={prepareSwap}>{isWorking(status) && <LoaderCircle className="spin"/>}{action}</Button>
       )
     )}
+    {!classicPair && !hash && readiness && <ContractWake readiness={readiness} onChange={retryConnection} />}
     {!formLocked && (!classicPair && (readinessError || assetError)) && <Button className="swap-retry" variant="secondary" onClick={retryConnection}>Retry connection</Button>}
     {!formLocked && request && (status === "error" || status === "failed" || quoteError) && <Button className="swap-retry" variant="secondary" onClick={requote}>Refresh quote</Button>}
     {status === "pending" && <Button className="swap-retry" variant="secondary" onClick={() => { setManualCheck(true); setStatus("confirming"); setMessage("Checking your submitted swap on Stellar Testnet…"); }}>Check swap status</Button>}
@@ -377,7 +380,7 @@ export function SwapWidget(){
       <div className={`tx-message ${status === "failed" || (!hash && (swapBlocked || swapAssetError || quoteError)) ? "error" : status}`}
         role={status === "error" || status === "failed" || (!hash && (swapBlocked || swapAssetError || quoteError)) ? "alert" : "status"}>
         {status === "success" ? <CheckCircle2/> : isWorking(status) ? <LoaderCircle className="spin"/> : status === "pending" ? <Info/> : <XCircle/>}
-        <span>{message || (swapBlocked ? `Write actions disabled: ${registryReason}` : swapAssetError || quoteError)}
+        <span>{message || (swapBlocked ? contractsAsleep ? registryReason : `Write actions disabled: ${registryReason}` : swapAssetError || quoteError)}
           {hash && (status === "success" || status === "failed") && <Link href={swapReceiptPath(hash)}>View swap receipt</Link>}
           {hash && <a href={explorerTx(hash)} target="_blank" rel="noreferrer">View on Stellar Expert <ExternalLink/></a>}
         </span>
