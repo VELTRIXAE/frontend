@@ -402,18 +402,32 @@ export const portfolioHistoryResponseSchema = portfolioHistorySchema;
 export const analyticsWindowSchema = z.enum(["24h", "7d", "30d"]);
 export type AnalyticsWindow = z.infer<typeof analyticsWindowSchema>;
 export const analyticsSeriesSchema = z.object({
-  metric: z.enum(["volume", "liquidity", "transactions", "tokens"]),
-  window: analyticsWindowSchema,
-  from: unixMilliseconds,
-  to: unixMilliseconds,
-  sourceLedger: z.number().int().nonnegative(),
-  indexedAt: unixMilliseconds,
+  metric: z.enum(["volume", "trades", "price", "liquidity"]),
+  unit: z.string().min(1),
+  definition: z.string().min(1),
   partial: z.boolean(),
-  gaps: z.array(z.object({ from: unixMilliseconds, to: unixMilliseconds })).optional(),
-  points: z.array(z.object({ timestamp: unixMilliseconds, value: z.number().nullable() })),
+  gaps: z.array(z.object({ from: unixMilliseconds, to: unixMilliseconds })),
+  // Null means the interval is unknown; it is never zero-filled.
+  points: z.array(z.object({ timestamp: unixMilliseconds, value: z.number().nullable() })).max(400),
 });
 export type AnalyticsSeries = z.infer<typeof analyticsSeriesSchema>;
-export const analyticsSeriesResponseSchema = z.array(analyticsSeriesSchema);
+export const analyticsMarketSchema = z.object({
+  id: z.string().min(1), label: z.string().min(1), venue: z.string().min(1), source: z.string().min(1), series: z.array(analyticsSeriesSchema),
+});
+export type AnalyticsMarket = z.infer<typeof analyticsMarketSchema>;
+export const analyticsReportSchema = z.object({
+  network: z.literal("testnet"), window: analyticsWindowSchema, from: unixMilliseconds, to: unixMilliseconds,
+  bucketMs: z.number().int().positive(), indexedAt: unixMilliseconds, sourceLedger: z.number().int().nonnegative(),
+  markets: z.array(analyticsMarketSchema), unavailable: z.array(z.object({ id: z.string(), label: z.string(), code: z.string() })),
+});
+export type AnalyticsReport = z.infer<typeof analyticsReportSchema>;
+
+export const positionSchema = z.object({
+  pool: z.string().min(1), token0: z.string().min(1), token1: z.string().min(1),
+  shares: integerAmount, amount0: integerAmount.nullable(), amount1: integerAmount.nullable(),
+});
+export type Position = z.infer<typeof positionSchema>;
+export const positionsResponseSchema = z.object({ positions: z.array(positionSchema) });
 
 const verifiedContractSchema = z.object({
   id: z.string().refine(StrKey.isValidContract),
@@ -441,6 +455,8 @@ export const readinessSchema = z.object({
     router: verifiedContractSchema,
     aggregator: verifiedContractSchema.optional(),
   }).optional(),
+  // Verified contracts that have to be restored on the ledger before a swap can be prepared.
+  archivedContracts: z.array(z.string()).optional(),
   quotesAvailable: z.boolean(),
   swapPreparationAvailable: z.boolean(),
   blockers: z.array(z.enum(["NETWORK_UNVERIFIED", "AMM_NOT_CONFIGURED", "AMM_UNVERIFIED", "NO_POOLS", "NO_FUNDED_POOLS", "AGGREGATOR_NOT_DEPLOYED"])),
