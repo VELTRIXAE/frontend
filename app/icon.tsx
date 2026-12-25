@@ -8,7 +8,7 @@ export default function Icon() {
     <div
       style={{
         alignItems: "center",
-        background: "linear-gradient(135deg, #080713 0%, #1c1935 100%)",
+        background: "linear-gradient(135deg, #1c1063 0%, #31189a 100%)",
         color: "#ffffff",
         display: "flex",
         fontFamily: "sans-serif",
@@ -20,7 +20,7 @@ export default function Icon() {
         width: "100%",
       }}
     >
-      <span style={{ background: "linear-gradient(135deg, #a78bfa, #845ae8)", backgroundClip: "text", color: "transparent" }}>V</span>
+      <span style={{ background: "linear-gradient(135deg, #d9ccff, #a98bff)", backgroundClip: "text", color: "transparent" }}>V</span>
     </div>,
     size,
   );

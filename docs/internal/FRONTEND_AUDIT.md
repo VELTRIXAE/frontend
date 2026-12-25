@@ -18,7 +18,7 @@ This audit pass aligned the client with `/api/v1`, added exact integer amount co
 
 ## Dependencies
 
-- Runtime: Next.js 16, React 19, Zod 4, Stellar SDK and Freighter API, React Hook Form, Recharts, Lucide, and Inter.
+- Runtime: Next.js 16, React 19, Zod 4, Stellar SDK and Freighter API, React Hook Form, Recharts, Lucide, Archivo, and Martian Mono.
 - React Hook Form/resolvers and Recharts are installed but no longer used in current production code. They are candidates for removal after confirming no near-term forms/chart work depends on them.
 - No new runtime dependency was required for this pass.
 - The repository requires Node 22 and pnpm 12.16.1.

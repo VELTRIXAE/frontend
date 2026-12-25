@@ -59,15 +59,15 @@ At the expiry boundary, the runner blocked all three stale quotes before signing
 
 ## Interface screenshots
 
-Screenshots from the [deployed Stellar Testnet app](https://veltrixae.com).
+The landing page prints a receipt for a confirmed Testnet swap. [Open the Testnet app](https://veltrixae.com).
 
-### Desktop dashboard
+### Desktop
 
-![VELTRIXAE desktop dashboard showing the Testnet ledger, wallet controls, and network status](docs/mockups/veltrixae-desktop.png)
+![VELTRIXAE landing page with a 3D paper receipt for a confirmed Testnet swap](docs/mockups/veltrixae-desktop.png)
 
-### Mobile swap
+### Mobile
 
-<img src="docs/mockups/veltrixae-mobile.png" width="390" alt="VELTRIXAE mobile swap form with asset selectors, wallet connection, and Testnet readiness status">
+<img src="docs/mockups/veltrixae-mobile.png" width="390" alt="VELTRIXAE on a phone, showing the signed limits and settlement printed on a receipt">
 
 ## Current status
 

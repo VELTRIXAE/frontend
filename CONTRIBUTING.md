@@ -70,6 +70,14 @@ pnpm test:e2e        # Playwright: desktop and mobile, axe and responsive checks
 
 `pnpm check` runs lint, typecheck and unit tests together. Add or update tests for any behavior change.
 
+## Picking up an issue
+
+- Comment on the issue, or apply in the [Drips Wave app](https://www.drips.network/wave/stellar) if it carries the `Stellar Wave` label. Please wait to be assigned before you start.
+- Work through the acceptance criteria. If one looks wrong or unclear, ask on the issue first.
+- Open a draft pull request early if you want feedback, and mark it ready when the checks pass.
+- If you can no longer finish, say so on the issue so someone else can take it.
+- You may use AI tools, but you must understand, test and be able to explain every line you submit.
+
 ## Pull requests
 
 - Branch from `main` and keep each pull request focused on one change.

@@ -1,10 +1,11 @@
 "use client";
 
-import { Activity, ArrowDownUp, ArrowRight, ArrowUpRight, Coins, Landmark, ListRestart, Radio, RefreshCw, WalletCards } from "lucide-react";
+import { Activity, ArrowRight, ListRestart, RefreshCw, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Guilloche } from "@/components/ui/guilloche";
 import { useAccount } from "@/components/wallet/account-provider";
 import { WalletButton } from "@/components/wallet/wallet-button";
 import { useWallet } from "@/components/wallet/wallet-provider";
@@ -34,10 +35,9 @@ export function Dashboard() {
 
   const observed = typeof readiness === "object" ? readiness : undefined;
   const metrics = [
-    { label: "Wallet balance", value: xlm ? `${Number(xlm.balance).toLocaleString(undefined, { maximumFractionDigits: 4 })} XLM` : "—", note: "Native Stellar asset", Icon: WalletCards },
-    { label: "Wallet assets", value: number(account?.balances.length), note: "Balances and trustlines", Icon: Coins },
-    { label: "Latest ledger", value: number(health?.core_latest_ledger), note: "Stellar Horizon", Icon: Radio },
-    { label: "Funded pools", value: number(observed?.liquidity.fundedPools ?? undefined), note: "Verified factory", Icon: Landmark },
+    { label: "Wallet assets", value: number(account?.balances.length), note: "Balances and trustlines" },
+    { label: "Latest ledger", value: number(health?.core_latest_ledger), note: "Stellar Horizon" },
+    { label: "Funded pools", value: number(observed?.liquidity.fundedPools ?? undefined), note: "Verified factory" },
   ];
 
   return (
@@ -58,27 +58,25 @@ export function Dashboard() {
         </Button>
       </div>
 
-      <section className="workspace-hero" aria-labelledby="workspace-hero-title">
-        <div className="workspace-hero-content">
-          <span className="workspace-network"><span /> Stellar Testnet</span>
-          <h2 id="workspace-hero-title">Your Stellar portfolio</h2>
-          <p>Connect your wallet to view balances and activity, or explore the swap interface and liquidity pools.</p>
-          <div className="workspace-hero-actions">
-            <ButtonLink href="/app/swap">Open swap <ArrowUpRight size={17} /></ButtonLink>
+      <section className="note" aria-labelledby="note-title">
+        <Guilloche className="note-rosette" opacity={0.55} />
+        <div className="note-foil" aria-hidden="true" />
+        <div className="note-content">
+          <p>Stellar Testnet</p>
+          <h2 id="note-title">{xlm ? <>{Number(xlm.balance).toLocaleString(undefined, { maximumFractionDigits: 2 })} <small>XLM</small></> : "Your Stellar portfolio"}</h2>
+          <p>{xlm ? "Your wallet balance. Test assets have no market value." : "Connect a wallet to see what you hold, or look around first."}</p>
+          <div className="note-actions">
+            <ButtonLink href="/app/swap">Open swap <ArrowRight size={17} aria-hidden="true" /></ButtonLink>
             <ButtonLink href="/app/pools" variant="secondary">Explore pools</ButtonLink>
           </div>
         </div>
-        <div className="workspace-orbits" aria-hidden="true">
-          <i /><i /><i /><span><ArrowDownUp /></span>
-        </div>
+        {health && <p className="note-serial"><span>Ledger</span> {number(health.core_latest_ledger)}</p>}
+        <div className="microprint" aria-hidden="true" />
       </section>
 
-      <section className="metric-grid" aria-label="Account and network metrics">
-        {metrics.map(({ label, value, note, Icon }) => (
-          <Card className="metric-card" key={label}>
-            <div><span>{label}</span><span className="metric-icon"><Icon size={16} /></span></div>
-            <strong>{value}</strong><small>{note}</small>
-          </Card>
+      <section className="fact-strip" aria-label="Account and network metrics">
+        {metrics.map(({ label, value, note }) => (
+          <div key={label}><span>{label}</span><strong>{value}</strong><small>{note}</small></div>
         ))}
       </section>
 

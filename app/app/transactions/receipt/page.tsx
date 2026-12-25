@@ -38,10 +38,11 @@ export default async function SwapReceiptPage({ searchParams }: {
       <p>Compare the signed trade limits with the settlement recorded on Stellar Testnet.</p>
     </div>
     {receipt ? (
-      <Card className="readiness-panel swap-receipt">
+      <div className="paper-shadow receipt-sheet"><div className="receipt-paper readiness-panel swap-receipt">
+        <div className="paper-foil" aria-hidden="true" />
         <div className="readiness-heading">
           <h2>{receipt.inputCode} → {receipt.outputCode}</h2>
-          <span className="receipt-status">{receipt.success ? <CheckCircle2 aria-hidden /> : <XCircle aria-hidden />}
+          <span className={receipt.success ? "receipt-status" : "receipt-status receipt-failed"}>{receipt.success ? <CheckCircle2 aria-hidden /> : <XCircle aria-hidden />}
             {receipt.success ? "Confirmed" : "Failed on-chain"}
           </span>
         </div>
@@ -71,7 +72,7 @@ export default async function SwapReceiptPage({ searchParams }: {
           <a href={explorerTransactionUrl(receipt.hash)} target="_blank" rel="noreferrer">View on Stellar Expert <ExternalLink aria-hidden /></a>
           <Link href="/app/transactions">Find another receipt</Link>
         </div>
-      </Card>
+      </div></div>
     ) : (
       <Card className="readiness-panel swap-receipt">
         {result.status !== "ready" && <p role="status">{messages[result.status]}</p>}

@@ -5,22 +5,15 @@ updates:
       default-days: 7
     directory: /
     schedule: { interval: daily, time: "06:00", timezone: UTC }
-    open-pull-requests-limit: 15
+    open-pull-requests-limit: 3
     versioning-strategy: increase-if-necessary
     labels: [dependencies, automated]
     commit-message: { prefix: "deps" }
     groups:
-      next-react:
-        patterns: ["next", "react", "react-dom", "@types/react", "@types/react-dom"]
-        update-types: [minor, patch]
-      stellar:
-        patterns: ["@stellar/*"]
-        update-types: [minor, patch]
-      testing:
-        patterns: ["vitest", "@vitejs/*", "@testing-library/*", "jsdom"]
-        update-types: [minor, patch]
-      production-minor-patch:
-        dependency-type: production
+      # One pull request at a time. Separate ones each rewrite pnpm-lock.yaml, and merging
+      # them back to back has twice left duplicate keys that break frozen installs.
+      minor-and-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
