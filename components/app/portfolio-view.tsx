@@ -6,109 +6,56 @@ import { useAccount } from "@/components/wallet/account-provider";
 import { assetCode } from "@/lib/stellar/horizon";
 import { Card } from "@/components/ui/card";
 import { ResourceState } from "./resource-state";
-import {
-  PRICE_SOURCE_NAME,
-  assetIdentity,
-  fetchPortfolioPrices,
-  fetchPortfolioHistory,
-  type PortfolioPrice,
-  type PortfolioHistoryPoint,
-} from "@/lib/pricing/portfolio-pricing";
+import { api } from "@/lib/api/client";
+import type { Position, Token } from "@/lib/api/schemas";
+import { fromBaseUnits } from "@/lib/amounts";
+import { PRICE_SOURCE_NAME, VALUE_UNIT, assetIdentity, fetchPortfolioPricing, type PortfolioHistoryPoint, type PortfolioPrice } from "@/lib/pricing/portfolio-pricing";
+import { SeriesChart } from "./series-chart";
 
 type PriceState =
-  | { status: "idle" }
   | { status: "loading" }
-  | { status: "ready"; prices: PortfolioPrice[]; fetchedAt: string }
+  | { status: "ready"; prices: PortfolioPrice[]; history: PortfolioHistoryPoint[]; fetchedAt: string }
   | { status: "error"; error: string };
-
-type HistoryState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "ready"; points: PortfolioHistoryPoint[]; fetchedAt: string }
-  | { status: "error"; error: string };
+type PositionState = { status: "loading" } | { status: "ready"; positions: Position[]; tokens: Map<string, Token> } | { status: "error" };
 
 function formatFreshness(iso: string): string {
-  const then = new Date(iso).getTime();
-  if (!Number.isFinite(then)) return "freshness unknown";
-  const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
+  const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (!Number.isFinite(seconds)) return "freshness unknown";
   if (seconds < 60) return `updated ${seconds}s ago`;
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `updated ${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  return `updated ${hours}h ago`;
+  return minutes < 60 ? `updated ${minutes}m ago` : `updated ${Math.round(minutes / 60)}h ago`;
 }
 
-function formatUsd(value: number): string {
-  return value.toLocaleString(undefined, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  });
+function formatValue(value: number): string {
+  return `${value.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${VALUE_UNIT}`;
 }
 
 export function PortfolioView() {
   const wallet = useWallet();
   const { account, loading, error } = useAccount();
-  const [priceState, setPriceState] = useState<PriceState>({ status: "idle" });
-  const [historyState, setHistoryState] = useState<HistoryState>({ status: "idle" });
+  const [priceState, setPriceState] = useState<PriceState>({ status: "loading" });
+  const [positionState, setPositionState] = useState<PositionState>({ status: "loading" });
 
   const balances = useMemo(() => account?.balances ?? [], [account?.balances]);
-  const identities = useMemo(
-    () => balances.map((balance) => assetIdentity(balance)),
-    [balances],
-  );
-  const identityKey = identities.map((id) => id.key).join("|");
+  useEffect(() => {
+    if (!wallet.address || balances.length === 0) return;
+    let cancelled = false;
+    void fetchPortfolioPricing(balances.map((balance) => ({ identity: assetIdentity(balance), quantity: Number(balance.balance) }))).then(
+      (result) => { if (!cancelled) setPriceState({ status: "ready", ...result }); },
+      (reason: unknown) => { if (!cancelled) setPriceState({ status: "error", error: reason instanceof Error ? reason.message : "Price request failed" }); },
+    );
+    return () => { cancelled = true; };
+  }, [wallet.address, balances]);
 
   useEffect(() => {
-    if (!wallet.address || identities.length === 0) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      setPriceState({ status: "loading" });
-      void fetchPortfolioPrices(identities)
-      .then((result) => {
-        if (cancelled) return;
-        setPriceState({ status: "ready", prices: result.prices, fetchedAt: result.fetchedAt });
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setPriceState({
-          status: "error",
-          error: err instanceof Error ? err.message : "Price request failed",
-        });
-      });
-    }, 0);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-    // identityKey captures the set of assets being priced.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wallet.address, identityKey]);
-
-  useEffect(() => {
-    if (!wallet.address || identities.length === 0) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      setHistoryState({ status: "loading" });
-      void fetchPortfolioHistory(identities)
-      .then((result) => {
-        if (cancelled) return;
-        setHistoryState({ status: "ready", points: result.points, fetchedAt: result.fetchedAt });
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setHistoryState({
-          status: "error",
-          error: err instanceof Error ? err.message : "History request failed",
-        });
-      });
-    }, 0);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wallet.address, identityKey]);
+    if (!wallet.address) return;
+    const controller = new AbortController();
+    void Promise.all([api.positions(wallet.address, controller.signal), api.tokens(controller.signal)]).then(
+      ([{ positions }, { tokens }]) => { if (!controller.signal.aborted) setPositionState({ status: "ready", positions, tokens: new Map(tokens.map((token) => [token.contract, token])) }); },
+      () => { if (!controller.signal.aborted) setPositionState({ status: "error" }); },
+    );
+    return () => controller.abort();
+  }, [wallet.address]);
 
   const priceByKey = useMemo(() => {
     const map = new Map<string, PortfolioPrice>();
@@ -125,7 +72,7 @@ export function PortfolioView() {
         const price = priceByKey.get(identity.key);
         const quantity = Number(balance.balance);
         const priced = price && price.available && Number.isFinite(quantity);
-        const value = priced ? quantity * price.usd : null;
+        const value = priced ? quantity * price.value : null;
         return { balance, identity, price, quantity, priced, value };
       }),
     [balances, priceByKey],
@@ -156,7 +103,8 @@ export function PortfolioView() {
       />
     );
 
-  const priceSourceLabel = `Source: ${PRICE_SOURCE_NAME}`;
+  const priceSourceLabel = `Priced in Testnet USDC from ${PRICE_SOURCE_NAME}`;
+  const positions = positionState.status === "ready" ? positionState.positions : [];
 
   return (
     <>
@@ -168,25 +116,25 @@ export function PortfolioView() {
           </div>
           {hasPrices && hasPricedAssets ? (
             <>
-              <strong>{formatUsd(totalValue)}</strong>
+              <strong>{formatValue(totalValue)}</strong>
               <small>
-                {priceSourceLabel} · {formatFreshness(priceState.fetchedAt)}
+                {formatFreshness(priceState.fetchedAt)}, Testnet prices
               </small>
             </>
           ) : priceState.status === "loading" ? (
             <>
               <strong>Loading…</strong>
-              <small>{priceSourceLabel}</small>
+              <small>Reading Testnet prices</small>
             </>
           ) : priceState.status === "error" ? (
             <>
               <strong>Unavailable</strong>
-              <small>Price request failed · {priceSourceLabel}</small>
+              <small>Prices could not be read</small>
             </>
           ) : (
             <>
               <strong>Unavailable</strong>
-              <small>No priced assets · {priceSourceLabel}</small>
+              <small>No recent Testnet trades</small>
             </>
           )}
         </Card>
@@ -206,8 +154,8 @@ export function PortfolioView() {
             <span>Positions</span>
             <Droplets />
           </div>
-          <strong>Unavailable</strong>
-          <small>No position indexer</small>
+          <strong>{positionState.status === "ready" ? positions.length : positionState.status === "loading" ? "Loading…" : "Unavailable"}</strong>
+          <small>{positionState.status === "error" ? "Pools could not be read" : "Pools you hold shares in"}</small>
         </Card>
         <Card className="metric-card">
           <div>
@@ -232,10 +180,10 @@ export function PortfolioView() {
                   <span>{balance.balance}</span>
                   {priced && value !== null ? (
                     <span>
-                      {formatUsd(value)} · {formatFreshness(price!.asOf)}
+                      {formatValue(value)} · {formatFreshness(price!.asOf)}
                     </span>
                   ) : (
-                    <span>Price unavailable — excluded from total</span>
+                    <span>No recent trades, left out of the total</span>
                   )}
                 </div>
               ))}
@@ -260,7 +208,7 @@ export function PortfolioView() {
                 return (
                   <div key={identity.key}>
                     <b>{identity.label}</b>
-                    <span>{formatUsd(value ?? 0)}</span>
+                    <span>{formatValue(value ?? 0)}</span>
                     <span>{share.toFixed(1)}%</span>
                   </div>
                 );
@@ -277,52 +225,35 @@ export function PortfolioView() {
             <ResourceState
               icon={ChartPie}
               title="Valuation unavailable"
-              description={`No verified prices from ${PRICE_SOURCE_NAME}. Distribution is not calculated without source data.`}
+              description={`These assets have not traded in the last 30 days, so no value is shown.`}
             />
           )}
         </Card>
-        <Card className="panel">
+        {positions.length > 0 && positionState.status === "ready" && <Card className="panel">
+          <div className="panel-head"><h2>Pool positions</h2><span>What your shares can be redeemed for now</span></div>
+          <div className="simple-list">
+            {positions.map((position) => {
+              const amount = (value: string | null, contract: string) => {
+                const token = positionState.tokens.get(contract);
+                return value === null || !token ? "Unavailable" : `${fromBaseUnits(value, token.decimals)} ${token.symbol}`;
+              };
+              const symbol = (contract: string) => positionState.tokens.get(contract)?.symbol ?? "Unknown asset";
+              return <div key={position.pool}><b>{symbol(position.token0)} / {symbol(position.token1)}</b><span>{amount(position.amount0, position.token0)}</span><span>{amount(position.amount1, position.token1)}</span></div>;
+            })}
+          </div>
+        </Card>}
+        <Card className="panel portfolio-history">
           <div className="panel-head">
             <h2>Valuation history</h2>
             <span>{priceSourceLabel}</span>
           </div>
-          {historyState.status === "ready" && historyState.points.length > 0 ? (
-            <>
-              <div className="simple-list">
-                {historyState.points.map((point) => (
-                  <div key={point.timestamp}>
-                    <b>{new Date(point.timestamp).toLocaleString()}</b>
-                    {point.value === null ? (
-                      <span>No source data</span>
-                    ) : (
-                      <span>{formatUsd(point.value)}</span>
-                    )}
-                    <span>{point.value === null ? "missing interval" : "priced"}</span>
-                  </div>
-                ))}
-              </div>
-              <small>
-                {priceSourceLabel} · {formatFreshness(historyState.fetchedAt)}
-              </small>
-            </>
-          ) : historyState.status === "loading" ? (
-            <ResourceState
-              icon={ChartPie}
-              title="Loading history…"
-              description={`Retrieving historical points from ${PRICE_SOURCE_NAME}.`}
-            />
-          ) : historyState.status === "error" ? (
-            <ResourceState
-              icon={ChartPie}
-              title="History unavailable"
-              description={`Historical data could not be retrieved from ${PRICE_SOURCE_NAME}.`}
-            />
+          {priceState.status === "ready" && priceState.history.some((point) => point.value !== null) ? (
+            <SeriesChart title="Value of today’s holdings" unit={VALUE_UNIT} kind="line" fromZero bucketMs={86_400_000} points={priceState.history}
+              description="Your current balances at each day’s average trade price. It does not follow deposits or withdrawals. Testnet assets have no market value." />
+          ) : priceState.status === "loading" ? (
+            <ResourceState icon={ChartPie} title="Loading history…" description={`Reading daily prices from ${PRICE_SOURCE_NAME}.`} />
           ) : (
-            <ResourceState
-              icon={ChartPie}
-              title="No historical data"
-              description={`${PRICE_SOURCE_NAME} returned no historical points for these assets. Missing intervals are not shown as zero.`}
-            />
+            <ResourceState icon={ChartPie} title="No price history" description={`${PRICE_SOURCE_NAME} did not price these assets in the last 30 days.`} />
           )}
         </Card>
       </div>
