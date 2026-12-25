@@ -161,3 +161,47 @@ it("offers to add a token the wallet does not hold before preparing a swap", asy
   expect(await screen.findByRole("button", { name: "Add VTXTEST" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: /Prepare swap|Enter an amount/ })).not.toBeInTheDocument();
 });
+
+async function quoteWithImpact(quoted: number, atPreparation = quoted) {
+  const impact = (priceImpactBps: number) => {
+    const swap = prepared();
+    return { ...swap, quote: { ...swap.quote, selectedRoute: { ...swap.quote.selectedRoute, priceImpactBps } } };
+  };
+  vi.mocked(api.quote).mockResolvedValue(impact(quoted).quote);
+  vi.mocked(api.prepareSwap).mockResolvedValue(impact(atPreparation));
+  render(<SwapWidget />);
+  await screen.findByText("Stellar Testnet verified");
+  fireEvent.change(screen.getByRole("textbox", { name: "Sell amount" }), { target: { value: "0.1" } });
+}
+
+it("needs a ticked confirmation before a swap that moves the price by more than 5%", async () => {
+  await quoteWithImpact(9973);
+  expect(await screen.findByText(/about 99\.7% less than the current pool price/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Confirm the price impact" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: "I understand and want to continue" }));
+  fireEvent.click(screen.getByRole("button", { name: "Prepare swap" }));
+  const panel = within(await screen.findByRole("region", { name: "Review swap" }));
+  expect(panel.getByText("99.73%")).toHaveClass("impact-high");
+});
+
+it("asks again after the amount changes", async () => {
+  await quoteWithImpact(900);
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Sell amount" }), { target: { value: "0.2" } });
+  expect(await screen.findByRole("checkbox")).not.toBeChecked();
+});
+
+it("does not interrupt a swap at the limit", async () => {
+  await quoteWithImpact(500);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Prepare swap" })).toBeEnabled());
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+});
+
+it("stops when the rate becomes much worse while the swap is prepared", async () => {
+  await quoteWithImpact(20, 9000);
+  const prepare = await screen.findByRole("button", { name: "Prepare swap" });
+  await waitFor(() => expect(prepare).toBeEnabled());
+  fireEvent.click(prepare);
+  expect(await screen.findByText(/would now get a worse rate.*No swap was submitted/)).toBeVisible();
+  expect(wallet.signTransaction).not.toHaveBeenCalled();
+});
