@@ -42,7 +42,7 @@ Each asset record includes a `verification` object: `{ status: "verified" | "unv
 
 ## Archived contracts
 
-Readiness lists archived contracts in `archivedContracts` and turns off swap preparation. `components/app/contract-wake.tsx` builds a `restoreFootprint` transaction and then an `extendFootprintTtl` transaction for the verified contracts. Both are simulated, limited to 20 test XLM, signed in the wallet and compared with the reviewed hash before submission.
+Readiness lists archived contracts in `archivedContracts` and turns off swap preparation. `components/app/contract-wake.tsx` builds a `restoreFootprint` transaction and then an `extendFootprintTtl` transaction for the verified contracts. Both are simulated, limited to 100 test XLM (extending by 2,000,000 ledgers costs about 50), signed in the wallet and compared with the reviewed hash before submission.
 
 ## Published contract
 
