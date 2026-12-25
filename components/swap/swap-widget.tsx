@@ -18,6 +18,8 @@ import { useWallet } from "@/components/wallet/wallet-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ContractWake } from "@/components/app/contract-wake";
+import { missingAsset } from "@/lib/stellar/trustline";
+import { AddAsset } from "./add-asset";
 import { TokenSelector } from "./token-selector";
 
 type Status = "idle" | "preparing" | "simulating" | "review" | "signing" | "submitting" | "confirming" | "pending" | "success" | "failed" | "error";
@@ -41,7 +43,7 @@ const explorerTx=(hash:string)=>`https://stellar.expert/explorer/testnet/tx/${ha
 const shortId=(id:string)=>id.length>12?`${id.slice(0,6)}…${id.slice(-4)}`:id;
 
 export function SwapWidget(){
-  const wallet=useWallet(); const {account}=useAccount();
+  const wallet=useWallet(); const {account,refresh:refreshAccount}=useAccount();
   const [assets,setAssets]=useState<Token[]>([]); const [sell,setSell]=useState<Token>(); const [buy,setBuy]=useState<Token>();
   const [amount,setAmount]=useState(""); const [slippage,setSlippage]=useState(50); const [settings,setSettings]=useState(false);
   const [quote,setQuote]=useState<DisplayQuote>(); const [status,setStatus]=useState<Status>("idle"); const [message,setMessage]=useState(""); const [hash,setHash]=useState(""); const [assetError,setAssetError]=useState(""); const [now,setNow]=useState(()=>Date.now());
@@ -185,6 +187,7 @@ export function SwapWidget(){
   const registryReady=Boolean(readiness?.swapPreparationAvailable)&&localRegistryReady;
   const registryBlocked=Boolean(readinessError)||Boolean(readiness&&!registryReady);
   const swapReady = classicPair || registryReady;
+  const assetToAdd = swapReady && wallet.status === "connected" ? missingAsset(buy, account) : undefined;
   const swapBlocked = !classicPair && registryBlocked;
   const swapAssetError = classicPair ? "" : assetError;
   const contractsAsleep=Boolean(readiness?.archivedContracts?.length);
@@ -367,11 +370,13 @@ export function SwapWidget(){
     {status !== "review" && !hash && status !== "error" && (
       wallet.status !== "connected" ? (
         <div className="swap-wallet-action"><WalletButton /></div>
-      ) : !classicPair && contractsAsleep ? null : (
+      ) : !classicPair && contractsAsleep ? null : assetToAdd ? (
+        <AddAsset key={`${wallet.address}-${assetToAdd.code}`} asset={assetToAdd} onAdded={refreshAccount} />
+      ) : (
         <Button className="execute-swap" disabled={formLocked || !wallet.correctNetwork || !swapReady || !canPrepare} onClick={prepareSwap}>{isWorking(status) && <LoaderCircle className="spin"/>}{action}</Button>
       )
     )}
-    {!classicPair && !hash && readiness && <ContractWake readiness={readiness} onChange={retryConnection} />}
+    {!classicPair && !hash && readiness && <ContractWake readiness={readiness} onChange={() => setConnectionAttempt((current) => current + 1)} />}
     {!formLocked && (!classicPair && (readinessError || assetError)) && <Button className="swap-retry" variant="secondary" onClick={retryConnection}>Retry connection</Button>}
     {!formLocked && request && (status === "error" || status === "failed" || quoteError) && <Button className="swap-retry" variant="secondary" onClick={requote}>Refresh quote</Button>}
     {status === "pending" && <Button className="swap-retry" variant="secondary" onClick={() => { setManualCheck(true); setStatus("confirming"); setMessage("Checking your submitted swap on Stellar Testnet…"); }}>Check swap status</Button>}

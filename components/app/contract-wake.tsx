@@ -84,8 +84,8 @@ export function ContractWake({ readiness, onChange }: { readiness: Readiness; on
     {message && !failed ? <CheckCircle2 aria-hidden="true" /> : <Sunrise aria-hidden="true" />}
     <div>
       <h3 id="wake-title">{asleep ? "The swap contracts are asleep" : renewal ? "Keep the swap contracts awake" : "The swap contracts are awake"}</h3>
-      {asleep && <p>Stellar puts contracts to sleep when nobody pays for their storage. You can still read pools and quotes. Waking them takes two approvals, moves no tokens and costs only the network fee in test XLM.</p>}
-      {renewal && <p>They stay on the ledger for about {days(state.ledgersLeft)} more days. One approval extends that by several months, for the network fee in test XLM.</p>}
+      {asleep && <p>Stellar puts contracts to sleep when nobody pays for their storage. You can still read pools and quotes. Waking them takes two approvals and moves no tokens. It costs about 55 test XLM for around four months, and test XLM is free.</p>}
+      {renewal && <p>They stay on the ledger for about {days(state.ledgersLeft)} more days. One approval keeps them awake for around four months. It costs up to about 50 test XLM, which is free, and moves no tokens.</p>}
       {(asleep || renewal) && (wallet.status === "connected"
         ? <Button type="button" onClick={run} disabled={Boolean(progress) || !wallet.correctNetwork}>{progress && <LoaderCircle className="spin" size={17} aria-hidden="true" />}{!wallet.correctNetwork ? "Switch wallet to Testnet" : asleep ? "Wake the contracts" : "Keep them awake"}</Button>
         : <WalletButton menuAlignment="start" />)}

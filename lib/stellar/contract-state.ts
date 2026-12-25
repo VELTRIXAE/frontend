@@ -6,8 +6,8 @@ import { config, networkPassphrase } from "@/lib/config";
 export const KEEP_AWAKE_LEDGERS = 2_000_000;
 const RENEW_BELOW_LEDGERS = 1_500_000;
 export const LEDGER_SECONDS = 5;
-/** Testnet XLM only. The wallet shows the exact fee before anything is signed. */
-export const MAX_WAKE_FEE_STROOPS = 200_000_000n;
+/** Rent for 2,000,000 ledgers is about 50 test XLM. The wallet shows the exact fee before anything is signed. */
+export const MAX_WAKE_FEE_STROOPS = 1_000_000_000n;
 
 type VerifiedContracts = NonNullable<Readiness["verifiedContracts"]>;
 type PoolIdentity = Pick<Pool, "id" | "token0" | "token1">;
@@ -60,6 +60,6 @@ export async function prepareWakeStep(account: string, state: ContractState, ser
     .setTimeout(300)
     .build();
   const prepared = await server.prepareTransaction(transaction);
-  if (BigInt(prepared.fee) > MAX_WAKE_FEE_STROOPS) throw new Error("The network fee is higher than expected, so nothing was prepared.");
+  if (BigInt(prepared.fee) > MAX_WAKE_FEE_STROOPS) throw new Error(`Stellar asks for ${(Number(prepared.fee) / 1e7).toFixed(2)} test XLM, which is above this app's limit, so nothing was prepared.`);
   return { kind, transactionXdr: prepared.toXDR(), hash: prepared.hash(), fee: prepared.fee };
 }
