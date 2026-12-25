@@ -30,13 +30,20 @@ Each asset record includes a `verification` object: `{ status: "verified" | "unv
 
 ## Analytics API
 
-Analytics responses are versioned (`schemaVersion`) and pass the existing analytics schemas or their versioned replacements. Each metric series declares its aggregation window (`window`: e.g. `1h`, `24h`, `7d`), the metric formula identifier, and freshness metadata:
+`GET /api/v1/analytics?window=24h|7d|30d` returns one entry per market. Each has `volume`, `trades` and `price` series, and pools also have `liquidity`.
 
-- `sourceLedger` — the latest ledger included in the aggregation.
-- `indexedAt` — Unix milliseconds when the indexer produced the response.
-- `coverage` — `{ complete: boolean, gaps: [{ from, to }] }` describing any ledger ranges not yet indexed.
+- `unit` and `definition` describe each series and are shown with its chart.
+- `points` holds `{ timestamp, value }`. A `null` value means the interval is unknown. It is drawn as a gap, never as zero.
+- `partial` and `gaps` mark the part of a window that Stellar RPC no longer keeps.
+- `unavailable` lists markets that could not be read. The others still load.
+- `sourceLedger` and `indexedAt` give the freshness shown under the charts.
 
-Volume, liquidity, transaction count, and token performance series follow the same envelope. Partial indexing and gaps are surfaced explicitly: the UI displays the time range and freshness for every chart, and missing data is rendered as an unavailable state — never as zero. When `coverage.complete` is false, charts annotate the gap rather than interpolating across it. Metric formulas are documented alongside their identifiers and covered by fixture-based tests so calculations remain stable across changes.
+`GET /api/v1/positions/{account}` returns pool shares and the amounts they redeem for.
+
+## Archived contracts
+
+Readiness lists archived contracts in `archivedContracts` and turns off swap preparation. `components/app/contract-wake.tsx` builds a `restoreFootprint` transaction and then an `extendFootprintTtl` transaction for the verified contracts. Both are simulated, limited to 20 test XLM, signed in the wallet and compared with the reviewed hash before submission.
+
 ## Published contract
 
 The versioned backend contract is published as machine-readable OpenAPI documentation at `/api/v1/openapi.json` (served from the backend origin). It is the single source of truth for every endpoint used by `lib/api/client.ts`:
@@ -44,8 +51,8 @@ The versioned backend contract is published as machine-readable OpenAPI document
 - **Assets** — `GET /api/v1/tokens`, `GET /api/v1/tokens/{id}`
 - **Pools** — `GET /api/v1/pools`, `GET /api/v1/pools/{id}`
 - **Markets** — `GET /api/v1/markets`
-- **Portfolio** — `GET /api/v1/portfolio`
-- **Analytics** — `GET /api/v1/analytics/overview`
+- **Positions** — `GET /api/v1/positions/{account}`
+- **Analytics** — `GET /api/v1/analytics`, `GET /api/v1/analytics/overview`
 - **Quote** — `POST /api/v1/quote`
 - **Build** — `POST /api/v1/swap/prepare`
 - **Submit** — `GET /api/v1/transactions/{hash}`
