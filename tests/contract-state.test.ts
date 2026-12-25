@@ -50,14 +50,15 @@ it("restores sleeping entries first, extends after that and then has nothing lef
     return transaction.operations[0];
   };
   expect(operation(restore!.transactionXdr).type).toBe("restoreFootprint");
-  const extend = await prepareWakeStep(account, { asleep: [], expiring: keys, ledgersLeft: 10 }, server);
+  // Measured on Testnet on 25 December 2026: 50.25 XLM for 2,000,000 ledgers.
+  const extend = await prepareWakeStep(account, { asleep: [], expiring: keys, ledgersLeft: 10 }, builder("502511192").server);
   expect(operation(extend!.transactionXdr)).toMatchObject({ type: "extendFootprintTtl", extendTo: KEEP_AWAKE_LEDGERS });
   expect(await prepareWakeStep(account, { asleep: [], expiring: [], ledgersLeft: 3_000_000 }, server)).toBeUndefined();
 });
 
 it("refuses an unexpected fee or network before the wallet opens", async () => {
   const state = { asleep: [keys[0]], expiring: [], ledgersLeft: 0 };
-  await expect(prepareWakeStep(account, state, builder("200000001").server)).rejects.toThrow("fee is higher");
+  await expect(prepareWakeStep(account, state, builder("1000000001").server)).rejects.toThrow("above this app's limit");
   const wrong = builder("1", Networks.PUBLIC);
   await expect(prepareWakeStep(account, state, wrong.server)).rejects.toThrow("wrong network");
   expect(wrong.prepareTransaction).not.toHaveBeenCalled();

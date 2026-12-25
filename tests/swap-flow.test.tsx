@@ -9,7 +9,8 @@ import { reviewPreparedSwap } from "@/lib/stellar/verified-swap";
 
 const wallet = vi.hoisted(() => ({ status: "connected", address: "test-wallet", correctNetwork: true, walletName: "Freighter", signTransaction: vi.fn() }));
 vi.mock("@/components/wallet/wallet-provider", () => ({ useWallet: () => wallet }));
-vi.mock("@/components/wallet/account-provider", () => ({ useAccount: () => ({ account: null }) }));
+const holder = vi.hoisted(() => ({ account: null as unknown, refresh: vi.fn() }));
+vi.mock("@/components/wallet/account-provider", () => ({ useAccount: () => holder }));
 vi.mock("@/lib/config", async (load) => ({
   ...await load<typeof import("@/lib/config")>(),
   contractRegistry: { swap: { contractId: "test-amm" } }, isWriteEnabled: () => true,
@@ -65,6 +66,7 @@ async function reviewSwap() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  holder.account = null;
   sessionStorage.clear();
   vi.mocked(api.tokens).mockResolvedValue({ tokens });
   vi.mocked(api.readiness).mockResolvedValue(readiness);
@@ -150,4 +152,12 @@ it("restores transaction tracking from a refreshed tab without another wallet re
   expect(await screen.findByText("Swap finalized successfully.")).toBeVisible();
   expect(api.transaction).toHaveBeenCalledWith(hash, expect.any(AbortSignal));
   expect(wallet.signTransaction).not.toHaveBeenCalled();
+});
+
+it("offers to add a token the wallet does not hold before preparing a swap", async () => {
+  holder.account = { account_id: "test-wallet", balances: [{ asset_type: "native", balance: "10" }] };
+  vi.mocked(api.tokens).mockResolvedValue({ tokens: [tokens[0], { ...tokens[1], asset: { code: "VTXTEST", issuer: "GISSUER" } }] });
+  render(<SwapWidget />);
+  expect(await screen.findByRole("button", { name: "Add VTXTEST" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: /Prepare swap|Enter an amount/ })).not.toBeInTheDocument();
 });
