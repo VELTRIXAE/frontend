@@ -34,6 +34,9 @@ const isWorking = (status: Status) => ["preparing", "simulating", "signing", "su
 const pendingMessage = "Swap pending. Stellar has not confirmed the outcome. Check its status before retrying.";
 const retryMessage = "Safe to retry with a fresh quote.";
 const errorText = (error: unknown) => error instanceof Error ? error.message : "Swap failed.";
+/** Above this, the trade is large for the pool and needs an explicit confirmation. */
+const HIGH_IMPACT_BPS = 500;
+const impactOf = (quote?: DisplayQuote) => quote && "selectedRoute" in quote ? quote.selectedRoute.priceImpactBps : 0;
 const reviewExpiry = (prepared: ReviewedSwap) => Math.min(prepared.quote.expiresAt, prepared.transactionExpiresAt ?? prepared.quote.expiresAt);
 
 function forgetPendingSwap() {
@@ -55,6 +58,7 @@ export function SwapWidget(){
   const [quoteError, setQuoteError] = useState("");
   const [trackingReady, setTrackingReady] = useState(false);
   const [manualCheck, setManualCheck] = useState(false);
+  const [impactAccepted, setImpactAccepted] = useState(false);
   const reviewPanel = useRef<HTMLElement>(null);
   const busy = useRef(false);
 
@@ -182,7 +186,8 @@ export function SwapWidget(){
 
   const balance=useMemo(()=>{if(!sell||!account)return"—";const found=account.balances.find(item=>assetCode(item)===sell.asset?.code&&(!sell.asset?.issuer||item.asset_issuer===sell.asset.issuer));return found?found.balance:"0"},[account,sell]);
   const expired=Boolean(quote&&quote.expiresAt<=now);
-  const canPrepare=Boolean(quote&&!expired);
+  const highImpact=impactOf(quote)>HIGH_IMPACT_BPS;
+  const canPrepare=Boolean(quote&&!expired&&(!highImpact||impactAccepted));
   const localRegistryReady=isWriteEnabled();
   const registryReady=Boolean(readiness?.swapPreparationAvailable)&&localRegistryReady;
   const registryBlocked=Boolean(readinessError)||Boolean(readiness&&!registryReady);
@@ -199,6 +204,7 @@ export function SwapWidget(){
     : quoteLoading ? "Requesting live quote…"
     : !quote ? "Enter an amount"
     : expired ? "Quote expired — re-quote to continue"
+    : highImpact && !impactAccepted ? "Confirm the price impact"
     : "Prepare swap";
 
   const pending = isWorking(status) || status === "pending";
@@ -216,7 +222,7 @@ export function SwapWidget(){
 
   const prepareSwap = async () => {
     if (busy.current || formLocked || wallet.status !== "connected" || !wallet.correctNetwork ||
-      !swapReady || !quote || !wallet.address || !request || Date.now() >= quote.expiresAt) return;
+      !swapReady || !quote || !canPrepare || !wallet.address || !request || Date.now() >= quote.expiresAt) return;
     busy.current = true;
     try {
       setStatus("preparing");
@@ -230,6 +236,8 @@ export function SwapWidget(){
       } else if (!classicPair && "selectedRoute" in quote) {
         const aggregated = await api.prepareSwap(request, wallet.address);
         expectedHash = reviewPreparedSwap(aggregated, quote, request, wallet.address, contractRegistry.swap.contractId);
+        // The backend prices the swap again, so the pool may have moved since the user confirmed.
+        if (impactOf(aggregated.quote) > Math.max(HIGH_IMPACT_BPS, impactOf(quote) + 100)) throw new Error("The pool price moved and this swap would now get a worse rate.");
         setStatus("simulating");
         setMessage("Simulating the prepared swap on Stellar Testnet…");
         await simulateTransactionXdr(aggregated.transactionXdr);
@@ -294,6 +302,7 @@ export function SwapWidget(){
 
   const clearQuote = () => {
     setQuote(undefined);
+    setImpactAccepted(false);
     setQuoteLoading(false);
     setQuoteError("");
     setHash("");
@@ -343,9 +352,17 @@ export function SwapWidget(){
     <div className="swap-input"><div><span>You receive</span><small>Estimated output</small></div><div><input aria-label="Estimated buy amount" placeholder={quoteLoading?"Quoting…":"0.00"} readOnly value={output}/><TokenSelector assets={pickerAssets} excludedContract={sell?.contract} selected={buy} onSelect={token=>chooseAsset(token, "buy")} label="Select asset to receive" disabled={formLocked}/></div></div>
     {quote && sell && buy && !review && !hash && <div className="quote-summary">
       <div><span>Rate</span><b>1 {sell.symbol} = {quoteRate(quote.amountIn, sell.decimals, quote.amountOut, buy.decimals)} {buy.symbol}</b></div>
-      {ammQuote && <div><span>Price impact</span><b className={ammQuote.selectedRoute.priceImpactBps > 500 ? "impact-high" : undefined}>{(ammQuote.selectedRoute.priceImpactBps / 100).toFixed(2)}%</b></div>}
+      {ammQuote && <div><span>Price impact</span><b className={highImpact ? "impact-high" : undefined}>{(ammQuote.selectedRoute.priceImpactBps / 100).toFixed(2)}%</b></div>}
       <div><span>Minimum received</span><b>{fromBaseUnits(quote.minimumReceived, buy.decimals)} {buy.symbol}</b></div>
       <div><span>Quote expires</span><b>{new Date(quote.expiresAt).toLocaleTimeString()}</b></div>
+    </div>}
+    {highImpact && quote && sell && buy && !review && !hash && !expired && <div className="impact-warning" role="alert">
+      <ShieldAlert aria-hidden="true" />
+      <div>
+        <b>You would get about {(impactOf(quote) / 100).toFixed(1)}% less than the current pool price</b>
+        <p>{amount} {sell.symbol} is a large amount for this pool. A smaller swap gets a better rate.</p>
+        <label><input type="checkbox" checked={impactAccepted} disabled={formLocked} onChange={event => setImpactAccepted(event.target.checked)} /> I understand and want to continue</label>
+      </div>
     </div>}
     {status === "review" && review && sell && buy && (
       <section className="swap-review" aria-labelledby="swap-review-title" ref={reviewPanel} tabIndex={-1}>
@@ -353,6 +370,7 @@ export function SwapWidget(){
         <dl>
           <div><dt>You pay</dt><dd>{fromBaseUnits(review.prepared.quote.amountIn, sell.decimals)} {sell.symbol}</dd></div>
           <div><dt>Minimum received</dt><dd>{fromBaseUnits(review.prepared.quote.minimumReceived, buy.decimals)} {buy.symbol}</dd></div>
+          {impactOf(review.prepared.quote) > 0 && <div><dt>Price impact</dt><dd className={impactOf(review.prepared.quote) > HIGH_IMPACT_BPS ? "impact-high" : undefined}>{(impactOf(review.prepared.quote) / 100).toFixed(2)}%</dd></div>}
           <div><dt>{classicPair ? "Network fee bid" : "Estimated network fee"}</dt><dd>{fromBaseUnits(review.prepared.totalFee, 7, 7)} XLM</dd></div>
           <div><dt>Quote expires</dt><dd><time dateTime={new Date(reviewClosesAt).toISOString()}>{new Date(reviewClosesAt).toLocaleTimeString()}</time>{reviewExpired ? " (expired)" : ` (in ${Math.ceil((reviewClosesAt - now) / 1000)}s)`}</dd></div>
         </dl>
