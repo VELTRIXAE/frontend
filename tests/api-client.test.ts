@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const configMock = vi.hoisted(() => ({ config: { apiUrl: "https://api.example" as string | undefined } }));
+const configMock = vi.hoisted(() => ({ nativeXlm: { contract: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", symbol: "XLM", name: "Stellar Lumens" }, config: { apiUrl: "https://api.example" as string | undefined } }));
 vi.mock("@/lib/config", () => configMock);
 import { api, ApiError } from "@/lib/api/client";
 

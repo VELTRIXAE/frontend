@@ -1,6 +1,6 @@
-import { config } from "@/lib/config";
+import { config, nativeXlm } from "@/lib/config";
 import {
-  analyticsSeriesResponseSchema,
+  analyticsReportSchema,
   assetDetailSchema,
   assetSearchResponseSchema,
   buildResponseSchema,
@@ -13,6 +13,7 @@ import {
   pairDetailSchema,
   poolSchema,
   poolSnapshotSchema,
+  positionsResponseSchema,
   portfolioHistoryResponseSchema,
   portfolioSchema,
   preparedSwapSchema,
@@ -99,7 +100,11 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 }
 
 export const api = {
-  tokens: (signal?: AbortSignal) => request("tokens", tokensResponseSchema, { signal }),
+  tokens: async (signal?: AbortSignal) => {
+    const response = await request("tokens", tokensResponseSchema, { signal });
+    // The native asset contract calls itself "native"; people know it as XLM.
+    return { ...response, tokens: response.tokens.map((token) => token.contract === nativeXlm.contract ? { ...token, ...nativeXlm } : token) };
+  },
   pools: (signal?: AbortSignal) => request("pools", poolSnapshotSchema, { signal }),
   pool: (id: string, signal?: AbortSignal) => request(`pools/${encodeURIComponent(id)}`, z.object({ pool: poolSchema }), { signal }),
   quote: (payload: QuoteRequest, signal?: AbortSignal) => request("quotes", quoteSchema, { method: "POST", body: JSON.stringify(quoteRequestSchema.parse(payload)), signal }, 0),
@@ -129,7 +134,8 @@ export const api = {
     ),
   portfolio: (publicKey: string, signal?: AbortSignal) => request(`portfolio/${encodeURIComponent(publicKey)}`, portfolioSchema, { signal }),
   analytics: (window: AnalyticsWindow, signal?: AbortSignal) =>
-    request(`analytics${buildQuery({ window })}`, analyticsSeriesResponseSchema, { signal }),
+    request(`analytics${buildQuery({ window })}`, analyticsReportSchema, { signal }),
+  positions: (publicKey: string, signal?: AbortSignal) => request(`positions/${encodeURIComponent(publicKey)}`, positionsResponseSchema, { signal }),
 };
 
 export const apiSchemas = {

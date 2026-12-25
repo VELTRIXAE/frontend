@@ -99,13 +99,7 @@ describe("asset, pricing, and analytics contracts", () => {
 
   it("validates frontend analytics without fabricating missing values", () => {
     const parsed = analyticsSeriesSchema.parse({
-      metric: "volume",
-      window: "7d",
-      from: 1,
-      to: 2,
-      sourceLedger: 123,
-      indexedAt: 2,
-      partial: true,
+      metric: "volume", unit: "XLM", definition: "XLM traded", partial: true,
       gaps: [{ from: 1, to: 2 }],
       points: [{ timestamp: 1, value: null }],
     });

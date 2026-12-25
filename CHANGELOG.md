@@ -6,6 +6,9 @@ All notable changes are documented here. The project follows Keep a Changelog co
 
 ### Changed
 
+- Analytics now charts volume, trades, price and liquidity from the new `/analytics` endpoint, with unknown periods left blank.
+- Portfolio values holdings in Testnet USDC at Stellar DEX prices and shows pool positions. Markets shows readable prices, reserves and issuers.
+- Archived Testnet contracts can be restored and kept alive from Swap or Settings with a connected wallet.
 - Redesigned the landing page and app around the swap receipt: a WebGL receipt that prints in the hero, an interactive signed-minimum demo, banknote-style engraving, and one shared palette. All example figures come from a confirmed Testnet swap.
 - Aligned the frontend with the published `/api/v1` backend contract.
 - Added exact integer base-unit conversion and abortable, stale-safe quotes.

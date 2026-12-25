@@ -73,7 +73,8 @@ async function openSwap(page: Page) {
   await expect(page).toHaveURL(/\/app\/swap$/);
   // The "You pay" asset trigger. It shows the preselected token rather than "Select asset".
   const trigger = page.locator(".asset-picker > .token-select").first();
-  await expect(trigger).toBeVisible();
+  // The token arrives after hydration, so keyboard input is handled from here on.
+  await expect(trigger).toContainText(SUPPORTED_ASSET.symbol);
   return trigger;
 }
 
@@ -164,6 +165,36 @@ test("pool details expand in place and retain the public Testnet explorer link",
   await expect(page.getByText("USDC reserve")).toBeVisible();
   await expect(page.getByRole("link", { name: "View on Stellar Expert" })).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/contract\//);
   await expect(page).toHaveURL(/\/app\/pools$/);
+});
+
+test("analytics charts recorded trades and leaves unknown periods blank", async ({ page }) => {
+  const hour = 3_600_000;
+  const from = Date.UTC(2026, 11, 19);
+  const series = (metric: string, unit: string, values: (number | null)[], partial = false) => ({
+    metric, unit, definition: `${metric} per interval`, partial, gaps: partial ? [{ from, to: from + 6 * hour }] : [],
+    points: values.map((value, index) => ({ timestamp: from + index * 6 * hour, value })),
+  });
+  await page.route("**/api/aggregator/analytics?**", (route) => route.fulfill({
+    json: {
+      network: "testnet", window: "7d", from, to: from + 24 * hour, bucketMs: 6 * hour, indexedAt: from + 24 * hour, sourceLedger: 123,
+      markets: [
+        { id: "pool", label: "XLM / VTXTEST", venue: "VELTRIXAE pool", source: "Pool transfers", series: [series("volume", "XLM", [null, 0, 2, 1], true), series("price", "VTXTEST per XLM", [null, 90, 91, 89], true)] },
+        { id: "dex", label: "XLM / USDC", venue: "Stellar DEX", source: "Horizon", series: [series("trades", "trades", [4, 0, 2, 9])] },
+      ],
+      unavailable: [],
+    },
+  }));
+  await page.goto("/app/analytics");
+  await expect(page.getByRole("heading", { name: "Volume" })).toBeVisible();
+  await expect(page.getByText(/shaded part is older/)).toBeVisible();
+  await page.getByText("Show volume as a table").click();
+  await expect(page.getByRole("cell", { name: "Not recorded" }).first()).toBeVisible();
+  await expectNoSeriousViolations(page);
+
+  await page.getByRole("button", { name: /XLM \/ USDC/ }).click();
+  await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("landing and application routes have no serious accessibility violations", async ({ page }) => {

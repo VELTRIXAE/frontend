@@ -13,10 +13,8 @@ export default function MarketsPage() {
       <header className="page-title">
         <h1>Markets &amp; Asset Explorer</h1>
         <p>
-          Search verified Stellar assets by code, issuer, or contract ID, and explore
-          trading pairs, available pools, liquidity, and issuer details. Verification
-          badges link to their provenance, and unsupported historical metrics are shown
-          as unavailable.
+          Search pools by asset, issuer or contract ID, and see each pool’s price, fee and
+          reserves. A listed badge means the contract matches the asset’s code and issuer.
         </p>
       </header>
       <main aria-label="Stellar market and asset explorer">
