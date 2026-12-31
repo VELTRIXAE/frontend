@@ -181,7 +181,7 @@ importers:
         version: 5.3.1
       '@hookform/resolvers':
         specifier: ^7.0.1
-        version: 7.0.26(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
+        version: 7.0.27(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@stellar/freighter-api':
         specifier: ^6.0.1
         version: 6.0.2
@@ -190,7 +190,7 @@ importers:
         version: 17.5.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       lucide-react:
         specifier: ^1.64.0
-        version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
+        version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       next:
         specifier: 16.5.3
         version: 16.5.3(@babel/core@7.29.7(supports-color@7.2.0))(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -425,8 +425,8 @@ packages:
   '@fontsource-variable/martian-mono@5.3.1':
     resolution: {integrity: sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA==}
 
-  '@hookform/resolvers@7.0.26':
-    resolution: {integrity: sha512-vPU1hFNXVy3/5BVYpfSy2qyk0bbH+riBT5aDUcFBkaHpvcwjoLYkX+CGBgPEni4v1j1ARVBvquXRxHZd1twlFw==}
+  '@hookform/resolvers@7.0.27':
+    resolution: {integrity: sha512-fV2NXz0RsNiW+VaIXvG+TKW5aK9WQeWu4m8OIlmJU/H4DVEm9cIrVYWf7wuw116LmL28IAvjbL2q9WkNbNH0xw==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
@@ -2367,8 +2367,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.95.0:
-    resolution: {integrity: sha512-fPg1dm4dSJH0dxfjPSm08KfAXWxOm4p/uUJABiN4usg3fYueVD7pMkp7ndtHigv84aKGSTQFnpdN41f8cP0Bfg==}
+  lucide-react@1.96.0:
+    resolution: {integrity: sha512-ctA7nWIg+xWPGZZDZbvoQuwelmaE0jFLu4NDujKRCLvIH49gV7K/IC0ed+B45YeKo3Gxkd7cEnbups/9k07hhw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -3324,7 +3324,7 @@ snapshots:
 
   '@fontsource-variable/martian-mono@5.3.1': {}
 
-  '@hookform/resolvers@7.0.26(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
+  '@hookform/resolvers@7.0.27(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -5189,7 +5189,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.96.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
